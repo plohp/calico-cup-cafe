@@ -1,0 +1,3968 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Calico Cup Café — Cozy Barista Prototype</title>
+  <meta name="description" content="A cozy 2D top-down coffee shop & barista game where you play as a chubby calico cat building up a neighborhood café." />
+  <style>
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      background: #231814;
+      color: #36241d;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Nunito", "Quicksand", sans-serif;
+      overflow: hidden;
+    }
+
+    #app {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 10px;
+      gap: 8px;
+      background:
+        radial-gradient(circle at 20% 15%, rgba(235, 169, 98, 0.16), transparent 45%),
+        radial-gradient(circle at 85% 85%, rgba(125, 168, 128, 0.12), transparent 45%),
+        #231814;
+    }
+
+    /* Top HUD Bar */
+    #hud {
+      width: 100%;
+      max-width: 960px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 12px;
+      background: #fdf5e8;
+      border: 2px solid #7d563c;
+      border-radius: 14px;
+      box-shadow: 0 4px 0 #4d3324, 0 8px 20px rgba(0, 0, 0, 0.35);
+    }
+
+    .hud-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .hud-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 10px;
+      border-radius: 10px;
+      background: #f3e4cc;
+      border: 1.5px solid #c9a782;
+      font-size: 13px;
+      font-weight: 700;
+      color: #3d281e;
+      white-space: nowrap;
+    }
+
+    .hud-pill.coins {
+      background: #fff2c6;
+      border-color: #d7a645;
+      color: #6b460a;
+    }
+
+    .hud-pill.phase-prep {
+      background: #e9f2e6;
+      border-color: #7ea87b;
+      color: #2f5534;
+    }
+
+    .hud-pill.phase-open {
+      background: #ffe9d2;
+      border-color: #d9823b;
+      color: #7c3b0e;
+    }
+
+    .hud-pill.held {
+      background: #f9ebe1;
+      border-color: #c78863;
+      color: #643622;
+      max-width: 210px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      padding: 6px 11px;
+      border-radius: 10px;
+      border: 2px solid #6b4832;
+      background: #fff9ef;
+      color: #3d281e;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 2px 0 #6b4832;
+      transition: transform 0.08s ease, background 0.12s ease;
+    }
+
+    .btn:hover:not(:disabled) {
+      background: #ffefd6;
+      transform: translateY(-1px);
+    }
+
+    .btn:active:not(:disabled) {
+      transform: translateY(1px);
+      box-shadow: 0 1px 0 #6b4832;
+    }
+
+    .btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background: #5e8b6a;
+      border-color: #3a5c44;
+      color: #fffdf8;
+      box-shadow: 0 2px 0 #3a5c44;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: #6c9c78;
+    }
+
+    .btn-warm {
+      background: #df8242;
+      border-color: #8f4919;
+      color: #fffdf8;
+      box-shadow: 0 2px 0 #8f4919;
+    }
+
+    .btn-warm:hover:not(:disabled) {
+      background: #eb9052;
+    }
+
+    .btn-danger {
+      background: #c85b4c;
+      border-color: #7d3126;
+      color: #fffdf8;
+      box-shadow: 0 2px 0 #7d3126;
+    }
+
+    /* Main Stage Container */
+    #stage-wrap {
+      position: relative;
+      width: 100%;
+      max-width: 960px;
+      flex: 1 1 auto;
+      min-height: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    #canvas-frame {
+      position: relative;
+      width: 100%;
+      max-height: 100%;
+      aspect-ratio: 16 / 10;
+      background: #2b1d17;
+      border: 3px solid #7d563c;
+      border-radius: 16px;
+      overflow: hidden;
+      box-shadow: 0 6px 0 #4d3324, 0 14px 36px rgba(0, 0, 0, 0.45);
+    }
+
+    canvas#game {
+      width: 100%;
+      height: 100%;
+      display: block;
+      image-rendering: pixelated;
+      image-rendering: crisp-edges;
+      cursor: pointer;
+    }
+
+    /* Floating In-Canvas Overlays */
+    #craving-banner {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      padding: 5px 10px;
+      border-radius: 10px;
+      background: rgba(253, 245, 232, 0.94);
+      border: 1.5px solid #c99d67;
+      color: #54341d;
+      font-size: 12px;
+      font-weight: 700;
+      pointer-events: none;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.22);
+    }
+
+    #checklist-card {
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      max-width: 245px;
+      padding: 8px 11px;
+      border-radius: 12px;
+      background: rgba(253, 245, 232, 0.94);
+      border: 1.5px solid #8a6448;
+      color: #3d281e;
+      font-size: 12px;
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.25);
+      pointer-events: none;
+    }
+
+    #checklist-card .cl-title {
+      font-weight: 800;
+      color: #6a3d20;
+      margin-bottom: 4px;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    #checklist-card ul {
+      margin: 0;
+      padding: 0;
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    #checklist-card li.done {
+      text-decoration: line-through;
+      color: #6c8a6b;
+    }
+
+    #interact-prompt {
+      position: absolute;
+      bottom: 12px;
+      left: 50%;
+      transform: translateX(-50%);
+      padding: 7px 14px;
+      border-radius: 999px;
+      background: rgba(45, 29, 22, 0.92);
+      border: 2px solid #f0c98e;
+      color: #fff6e8;
+      font-size: 13px;
+      font-weight: 700;
+      pointer-events: auto;
+      cursor: pointer;
+      display: none;
+      align-items: center;
+      gap: 8px;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.4);
+      white-space: nowrap;
+    }
+
+    #interact-prompt .keycap {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 22px;
+      height: 22px;
+      padding: 0 6px;
+      border-radius: 6px;
+      background: #f5d8a8;
+      color: #362216;
+      font-size: 12px;
+      font-weight: 800;
+    }
+
+    #toast-area {
+      position: absolute;
+      bottom: 52px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 5px;
+      pointer-events: none;
+      z-index: 12;
+    }
+
+    .toast {
+      padding: 6px 13px;
+      border-radius: 10px;
+      background: rgba(54, 34, 24, 0.92);
+      border: 1.5px solid #e7be84;
+      color: #fff8ee;
+      font-size: 13px;
+      font-weight: 700;
+      animation: toastPop 0.2s ease;
+    }
+
+    @keyframes toastPop {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Footer Controls Hint */
+    #footer-bar {
+      width: 100%;
+      max-width: 960px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      color: #e7d5be;
+      font-size: 12px;
+      padding: 0 4px;
+    }
+
+    .kbd {
+      display: inline-block;
+      padding: 1px 6px;
+      border-radius: 5px;
+      background: #3d2a22;
+      border: 1px solid #6e4e3d;
+      color: #ffefd8;
+      font-weight: 700;
+      font-size: 12px;
+    }
+
+    /* Modal Backdrop & Cozy Panels */
+    .modal-backdrop {
+      position: absolute;
+      inset: 0;
+      background: rgba(29, 18, 13, 0.72);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 14px;
+      z-index: 25;
+      backdrop-filter: blur(2px);
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-card {
+      width: 100%;
+      max-width: 680px;
+      max-height: 92%;
+      display: flex;
+      flex-direction: column;
+      background: #fdf6e9;
+      border: 3px solid #6f4a32;
+      border-radius: 18px;
+      box-shadow: 0 8px 0 #472d1d, 0 18px 40px rgba(0, 0, 0, 0.55);
+      overflow: hidden;
+    }
+
+    .modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 12px 16px;
+      background: #f2e1c5;
+      border-bottom: 2px solid #caa67f;
+    }
+
+    .modal-header h2 {
+      margin: 0;
+      font-size: 18px;
+      color: #3d2417;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .modal-body {
+      padding: 14px 16px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .modal-tabs {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      border-bottom: 2px solid #e3cda9;
+      padding-bottom: 8px;
+    }
+
+    .tab-btn {
+      padding: 6px 12px;
+      border-radius: 9px;
+      border: 1.5px solid #c39f77;
+      background: #f6ead6;
+      color: #543726;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .tab-btn.active {
+      background: #5e8b6a;
+      border-color: #3a5c44;
+      color: #ffffff;
+    }
+
+    .item-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+      gap: 10px;
+    }
+
+    .shop-card {
+      background: #fffcf5;
+      border: 2px solid #d5b895;
+      border-radius: 12px;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .shop-card.owned {
+      background: #eef6ec;
+      border-color: #8bb288;
+    }
+
+    .shop-card.locked {
+      background: #f3ece2;
+      border-style: dashed;
+      opacity: 0.85;
+    }
+
+    .shop-card-top {
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+    }
+
+    .item-icon {
+      width: 36px;
+      height: 36px;
+      border-radius: 9px;
+      background: #f6e7cf;
+      border: 1.5px solid #d2b189;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+      flex-shrink: 0;
+    }
+
+    .shop-card h3 {
+      margin: 0;
+      font-size: 14px;
+      color: #3a2318;
+    }
+
+    .shop-card p {
+      margin: 3px 0 0;
+      font-size: 12px;
+      color: #6b4e3c;
+      line-height: 1.35;
+    }
+
+    .shop-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      font-size: 12px;
+      font-weight: 700;
+      color: #5e412e;
+    }
+
+    /* Brew Bar Mini-Game */
+    .brew-layout {
+      display: grid;
+      grid-template-columns: 1fr 1.15fr;
+      gap: 14px;
+      align-items: stretch;
+    }
+
+    @media (max-width: 640px) {
+      .brew-layout {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .brew-cup-panel {
+      background: #f6ead6;
+      border: 2px solid #cfaa80;
+      border-radius: 14px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .order-ticket {
+      width: 100%;
+      background: #fffdf8;
+      border: 1.5px dashed #b98e62;
+      border-radius: 10px;
+      padding: 8px 10px;
+      font-size: 12px;
+    }
+
+    .order-ticket strong {
+      display: block;
+      font-size: 14px;
+      color: #4b2b18;
+      margin-bottom: 3px;
+    }
+
+    .step-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+      margin-top: 5px;
+    }
+
+    .step-chip {
+      padding: 2px 7px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      background: #efe0c7;
+      color: #4f3524;
+      border: 1px solid #caa47c;
+    }
+
+    .step-chip.done {
+      background: #d7ecd6;
+      border-color: #6e9d6c;
+      color: #265027;
+    }
+
+    .cup-visual {
+      width: 112px;
+      height: 116px;
+      position: relative;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+    }
+
+    .cup-body {
+      width: 82px;
+      height: 92px;
+      border: 4px solid #593927;
+      border-top: 3px solid #7a523b;
+      border-radius: 6px 6px 20px 20px;
+      background: #fffaf2;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column-reverse;
+      position: relative;
+      box-shadow: inset 0 -4px 0 rgba(0, 0, 0, 0.08);
+    }
+
+    .cup-handle {
+      position: absolute;
+      right: 3px;
+      bottom: 24px;
+      width: 20px;
+      height: 40px;
+      border: 4px solid #593927;
+      border-left: none;
+      border-radius: 0 14px 14px 0;
+    }
+
+    .cup-layer {
+      width: 100%;
+      transition: height 0.2s ease;
+    }
+
+    .ing-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+    }
+
+    .ing-btn {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 10px;
+      border-radius: 11px;
+      border: 2px solid #c59f77;
+      background: #fffdf7;
+      color: #3d261a;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      text-align: left;
+      transition: transform 0.08s ease, background 0.1s ease;
+    }
+
+    .ing-btn:hover:not(:disabled) {
+      background: #fff0d8;
+      transform: translateY(-1px);
+    }
+
+    .ing-btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .ing-dot {
+      width: 18px;
+      height: 18px;
+      border-radius: 6px;
+      border: 1.5px solid rgba(0, 0, 0, 0.25);
+      flex-shrink: 0;
+    }
+
+    .pour-meter-wrap {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .pour-bar {
+      position: relative;
+      width: 100%;
+      height: 22px;
+      border-radius: 999px;
+      background: #e6d1b3;
+      border: 2px solid #755038;
+      overflow: hidden;
+    }
+
+    .pour-sweetspot {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      background: #77b377;
+      opacity: 0.78;
+    }
+
+    .pour-cursor {
+      position: absolute;
+      top: -2px;
+      bottom: -2px;
+      width: 8px;
+      border-radius: 4px;
+      background: #3d2316;
+      border: 1.5px solid #fff5e1;
+      transform: translateX(-50%);
+    }
+
+    /* Ledger Table */
+    .ledger-rows {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      background: #fffcf5;
+      border: 2px solid #d5b895;
+      border-radius: 12px;
+      padding: 12px 14px;
+    }
+
+    .ledger-row {
+      display: flex;
+      justify-content: space-between;
+      font-size: 14px;
+      color: #462d20;
+    }
+
+    .ledger-row.total {
+      border-top: 2px dashed #c8a27b;
+      padding-top: 8px;
+      margin-top: 4px;
+      font-size: 16px;
+      font-weight: 800;
+      color: #2f5534;
+    }
+
+    .stock-strip {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      font-size: 12px;
+      font-weight: 700;
+      color: #5b3d2b;
+    }
+
+    .stock-tag {
+      padding: 4px 8px;
+      border-radius: 8px;
+      background: #f2e2c9;
+      border: 1px solid #c9a47c;
+    }
+
+    .stock-tag.low {
+      background: #fde5dd;
+      border-color: #d37863;
+      color: #8c2f1f;
+    }
+
+    /* Welcome Splash */
+    #splash-modal .modal-card {
+      max-width: 520px;
+      text-align: center;
+    }
+
+    .splash-hero {
+      font-size: 14px;
+      color: #543726;
+      line-height: 1.5;
+    }
+
+    .splash-bullets {
+      text-align: left;
+      background: #fffcf5;
+      border: 2px solid #d7ba96;
+      border-radius: 12px;
+      padding: 10px 14px;
+      font-size: 13px;
+      line-height: 1.55;
+      color: #442c1f;
+    }
+  </style>
+</head>
+<body>
+  <div id="app">
+    <!-- Top HUD -->
+    <div id="hud">
+      <div class="hud-group">
+        <span class="hud-pill" id="hud-day">Day 1</span>
+        <span class="hud-pill phase-prep" id="hud-phase">Morning Prep • 8:00 AM</span>
+        <span class="hud-pill coins" id="hud-coins">🪙 $45</span>
+        <span class="hud-pill" id="hud-stars">★ 1.0</span>
+        <span class="hud-pill held" id="hud-held">🐾 Paws: Empty</span>
+      </div>
+      <div class="hud-group">
+        <button class="btn" id="btn-recipes" title="Recipe Book (R)">📖 Recipes</button>
+        <button class="btn" id="btn-catalog" title="Supplies & Upgrades (Tab)">💻 Shop</button>
+        <button class="btn btn-primary" id="btn-open-toggle">🚪 Open Café</button>
+        <button class="btn" id="btn-music" title="Toggle Cozy Music">🎵</button>
+        <button class="btn" id="btn-sound" title="Toggle Sound FX">🔊</button>
+      </div>
+    </div>
+
+    <!-- Game Stage -->
+    <div id="stage-wrap">
+      <div id="canvas-frame">
+        <canvas id="game" width="960" height="600"></canvas>
+
+        <div id="craving-banner">✨ Today's Cozy Craving: Butter Croissant (+40% tips)</div>
+
+        <div id="checklist-card">
+          <div class="cl-title">🐾 Morning Prep</div>
+          <ul id="checklist-items"></ul>
+        </div>
+
+        <div id="toast-area"></div>
+
+        <button id="interact-prompt" type="button">
+          <span class="keycap">E</span>
+          <span id="interact-label">Interact</span>
+        </button>
+
+        <!-- Brew Bar Modal -->
+        <div class="modal-backdrop" id="brew-modal">
+          <div class="modal-card">
+            <div class="modal-header">
+              <h2>☕ Cozy Espresso & Brew Bar</h2>
+              <button class="btn" id="brew-close">Close (Esc)</button>
+            </div>
+            <div class="modal-body">
+              <div class="stock-strip" id="brew-stock-strip"></div>
+              <div class="brew-layout">
+                <div class="brew-cup-panel">
+                  <div class="order-ticket" id="brew-order-ticket">
+                    <strong>No customer waiting</strong>
+                    <span>Practice brewing any unlocked recipe!</span>
+                  </div>
+                  <div class="cup-visual">
+                    <div class="cup-body" id="brew-cup-layers"></div>
+                    <div class="cup-handle"></div>
+                  </div>
+                  <div style="font-size:13px;font-weight:700;color:#4a2f20;" id="brew-match-status">
+                    Add ingredients to start brewing...
+                  </div>
+                  <div class="pour-meter-wrap" id="pour-meter-wrap" style="display:none;">
+                    <div style="font-size:12px;font-weight:700;color:#3d5c3a;text-align:center;">
+                      Tap <strong>Pour!</strong> (or Space) in the green zone for a Purrfect Pour (+30% tip)!
+                    </div>
+                    <div class="pour-bar">
+                      <div class="pour-sweetspot" id="pour-sweetspot"></div>
+                      <div class="pour-cursor" id="pour-cursor"></div>
+                    </div>
+                    <button class="btn btn-primary" id="btn-pour-finish" style="width:100%;">✨ Pour Drink! (Space)</button>
+                  </div>
+                  <div style="display:flex;gap:8px;width:100%;">
+                    <button class="btn" id="btn-brew-clear" style="flex:1;">Reset Cup</button>
+                  </div>
+                </div>
+                <div style="display:flex;flex-direction:column;gap:10px;">
+                  <div style="font-size:13px;font-weight:800;color:#543624;">Choose Ingredients (1–7):</div>
+                  <div class="ing-grid" id="brew-ing-grid"></div>
+                  <div style="font-size:12px;color:#6d4f3d;background:#f7ecd9;border-radius:10px;padding:8px 10px;border:1px solid #d8bb96;">
+                    <strong>Tip:</strong> Match the customer's recipe steps in order, then hit <em>Pour</em> to pick up the steaming mug in your paws!
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Recipe Book Modal -->
+        <div class="modal-backdrop" id="recipes-modal">
+          <div class="modal-card">
+            <div class="modal-header">
+              <h2>📖 Calico's Coffee Recipe Book</h2>
+              <button class="btn" id="recipes-close">Close (Esc)</button>
+            </div>
+            <div class="modal-body">
+              <div style="font-size:13px;color:#5e4230;">
+                Learn new coffee recipes to attract bigger orders and higher tips. Unlocked drinks can be ordered by customers immediately!
+              </div>
+              <div class="item-grid" id="recipes-grid"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Supply & Upgrades Catalog Modal -->
+        <div class="modal-backdrop" id="catalog-modal">
+          <div class="modal-card">
+            <div class="modal-header">
+              <h2>💻 Café Laptop — Supplies & Expansions</h2>
+              <button class="btn" id="catalog-close">Close (Esc)</button>
+            </div>
+            <div class="modal-body">
+              <div class="modal-tabs" id="catalog-tabs">
+                <button class="tab-btn active" data-tab="supplies">📦 Order Crates</button>
+                <button class="tab-btn" data-tab="upgrades">✨ Upgrades & Merch</button>
+                <button class="tab-btn" data-tab="settings">⚙️ Save & Controls</button>
+              </div>
+              <div id="catalog-content"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- End of Day Ledger Modal -->
+        <div class="modal-backdrop" id="ledger-modal">
+          <div class="modal-card" style="max-width:520px;">
+            <div class="modal-header">
+              <h2 id="ledger-title">🌙 End of Day 1 Ledger</h2>
+            </div>
+            <div class="modal-body">
+              <div class="ledger-rows" id="ledger-rows"></div>
+              <div style="display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;margin-top:4px;">
+                <div style="display:flex;gap:8px;">
+                  <button class="btn" id="ledger-recipes">📖 Learn Recipes</button>
+                  <button class="btn" id="ledger-upgrades">✨ Upgrades</button>
+                </div>
+                <button class="btn btn-primary" id="ledger-next-day">☀️ Start Next Morning</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Welcome Modal -->
+        <div class="modal-backdrop open" id="splash-modal">
+          <div class="modal-card">
+            <div class="modal-header" style="justify-content:center;">
+              <h2>🐾 Welcome to Calico Cup Café!</h2>
+            </div>
+            <div class="modal-body">
+              <p class="splash-hero">
+                You're a chubby calico cat who just inherited a cozy little neighborhood café! Prep the shop each morning, brew handcrafted coffee recipes, stock fresh pastries, and expand into your very own <strong>Merchandise Corner</strong>.
+              </p>
+              <div class="splash-bullets">
+                <strong>🐾 Move:</strong> <span class="kbd">WASD</span> / Arrows — or <strong>click anywhere</strong> to waddle there!<br />
+                <strong>✨ Interact:</strong> <span class="kbd">E</span> or <span class="kbd">Space</span> (carry crates, brew, ring up, sweep)<br />
+                <strong>📖 Menus:</strong> <span class="kbd">R</span> Recipe Book &nbsp;•&nbsp; <span class="kbd">Tab</span> Laptop Shop &nbsp;•&nbsp; <span class="kbd">M</span> Meow!
+              </div>
+              <div style="display:flex;justify-content:center;gap:10px;margin-top:4px;">
+                <button class="btn btn-primary" id="btn-start-game" style="padding:9px 22px;font-size:15px;">☕ Put On Your Apron</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Footer Controls -->
+    <div id="footer-bar">
+      <div>
+        <span class="kbd">WASD</span> / <span class="kbd">Click</span> Walk &nbsp;•&nbsp;
+        <span class="kbd">E</span> / <span class="kbd">Space</span> Interact &nbsp;•&nbsp;
+        <span class="kbd">R</span> Recipes &nbsp;•&nbsp;
+        <span class="kbd">Tab</span> Shop &nbsp;•&nbsp;
+        <span class="kbd">M</span> Meow
+      </div>
+      <div id="footer-hint">Morning Prep is paused—take your time stocking up before flipping OPEN!</div>
+    </div>
+  </div>
+
+  <script>
+  (() => {
+    'use strict';
+
+    // =========================================================================
+    // 1. DATA DEFINITIONS (Data-driven recipes, food, merch, upgrades)
+    // =========================================================================
+
+    const TILE = 40;
+    const COLS = 24;
+    const ROWS = 15;
+    const W = COLS * TILE; // 960
+    const H = ROWS * TILE; // 600
+    const SAVE_KEY = 'calico_cup_cafe_v1';
+
+    const INGREDIENTS = {
+      espresso: { id: 'espresso', name: 'Espresso Shot', key: '1', color: '#4a2a1b', stockType: 'beans', icon: '☕' },
+      water:    { id: 'water',    name: 'Hot Water',     key: '2', color: '#a8d5e5', stockType: null,    icon: '💧' },
+      milk:     { id: 'milk',     name: 'Steamed Milk',  key: '3', color: '#fff4e0', stockType: 'milk',  icon: '🥛' },
+      ice:      { id: 'ice',      name: 'Crystal Ice',   key: '4', color: '#d7f3ff', stockType: null,    icon: '🧊' },
+      cocoa:    { id: 'cocoa',    name: 'Cocoa Syrup',   key: '5', color: '#6b3a24', stockType: 'syrup', icon: '🍫' },
+      caramel:  { id: 'caramel',  name: 'Caramel',       key: '6', color: '#d98a36', stockType: 'syrup', icon: '🍯' },
+      matcha:   { id: 'matcha',   name: 'Whisked Matcha',key: '7', color: '#6ca35c', stockType: 'syrup', icon: '🍵' },
+    };
+
+    const RECIPES = [
+      {
+        id: 'espresso',
+        name: 'Espresso',
+        price: 7,
+        unlockCost: 0,
+        steps: ['espresso'],
+        desc: 'Rich, bold single shot pulled fresh.',
+        cupColor: '#4a2a1b',
+        icon: '☕',
+      },
+      {
+        id: 'americano',
+        name: 'Americano',
+        price: 9,
+        unlockCost: 0,
+        steps: ['espresso', 'water'],
+        desc: 'Smooth espresso lengthened with hot water.',
+        cupColor: '#663c26',
+        icon: '🫖',
+      },
+      {
+        id: 'latte',
+        name: 'Classic Latte',
+        price: 12,
+        unlockCost: 22,
+        steps: ['espresso', 'milk'],
+        desc: 'Velvety steamed milk over warm espresso.',
+        cupColor: '#c99768',
+        icon: '🥛',
+      },
+      {
+        id: 'caramel_macchiato',
+        name: 'Iced Caramel Macchiato',
+        price: 16,
+        unlockCost: 38,
+        steps: ['ice', 'milk', 'espresso', 'caramel'],
+        desc: 'Chilled milk, espresso, and golden caramel drizzle.',
+        cupColor: '#d99a54',
+        icon: '🧋',
+      },
+      {
+        id: 'iced_mocha',
+        name: 'Iced Mocha',
+        price: 17,
+        unlockCost: 52,
+        steps: ['ice', 'espresso', 'cocoa', 'milk'],
+        desc: 'Chocolatey iced espresso topped with creamy milk.',
+        cupColor: '#7d4d35',
+        icon: '🍫',
+      },
+      {
+        id: 'matcha_latte',
+        name: 'Matcha Latte',
+        price: 18,
+        unlockCost: 65,
+        steps: ['matcha', 'milk'],
+        desc: 'Earthy ceremonial matcha whisked with steamed milk.',
+        cupColor: '#7eb36a',
+        icon: '🍵',
+      },
+      {
+        id: 'calico_brew',
+        name: 'Calico Signature',
+        price: 25,
+        unlockCost: 110,
+        steps: ['espresso', 'milk', 'cocoa', 'caramel'],
+        desc: 'Cream, ginger caramel & dark cocoa—layered like our calico chef!',
+        cupColor: '#df8c46',
+        icon: '🐾',
+      },
+    ];
+
+    const FOOD_ITEMS = [
+      { id: 'croissant', name: 'Butter Croissant', crateCost: 12, qty: 4, sellPrice: 7,  color: '#df9b47', tier: 1, icon: '🥐', desc: 'Flaky golden croissants. Great with espresso!' },
+      { id: 'muffin',    name: 'Blueberry Muffin', crateCost: 16, qty: 4, sellPrice: 9,  color: '#7967a6', tier: 1, icon: '🧁', desc: 'Warm bakery muffins bursting with berries.' },
+      { id: 'cinnamon',  name: 'Cinnamon Roll',    crateCost: 22, qty: 4, sellPrice: 13, color: '#b56c3c', tier: 2, icon: '🍥', desc: 'Swirled brown sugar & vanilla glaze.' },
+      { id: 'sando',     name: 'Fluffy Egg Sando', crateCost: 26, qty: 4, sellPrice: 16, color: '#f3d062', tier: 2, icon: '🥪', desc: 'Soft milk-bread café sandwich.' },
+    ];
+
+    const MERCH_ITEMS = [
+      { id: 'beans_bag',  name: 'House Roast Beans', crateCost: 26, qty: 3, sellPrice: 20, color: '#6b422d', icon: '🫘', desc: 'Artisan café-roasted whole bean bags.' },
+      { id: 'calico_mug', name: 'Calico Ceramic Mug',crateCost: 34, qty: 3, sellPrice: 26, color: '#eb944d', icon: '🫖', desc: 'Hand-glazed chubby cat café mugs.' },
+      { id: 'tote_bag',   name: 'Canvas Café Tote',  crateCost: 42, qty: 3, sellPrice: 32, color: '#e6d3b1', icon: '👜', desc: 'Sturdy cotton tote stamped with paw prints.' },
+      { id: 'cat_pin',    name: 'Barista Cat Pin',   crateCost: 50, qty: 3, sellPrice: 38, color: '#5e8b6a', icon: '📌', desc: 'Collectible enamel calico barista pin.' },
+    ];
+
+    const UPGRADES = [
+      {
+        id: 'decor_plants',
+        name: 'Plants & Calico Rug',
+        cost: 35,
+        icon: '🪴',
+        desc: 'Adds lush potted monsteras & a woven floor rug. +15% tips & happier guests!',
+      },
+      {
+        id: 'brass_machine',
+        name: 'Brass Espresso Upgrade',
+        cost: 48,
+        icon: '⚙️',
+        desc: 'Wider Purrfect Pour zone and +$2 bonus on every handcrafted drink!',
+      },
+      {
+        id: 'fairy_lights',
+        name: 'Warm Fairy Lights',
+        cost: 55,
+        icon: '✨',
+        desc: 'Strings glowing golden bulbs across the café. +20% tips & cozy ambiance!',
+      },
+      {
+        id: 'extra_tables',
+        name: 'Expanded Seating',
+        cost: 60,
+        icon: '🪑',
+        desc: 'Adds 2 more cozy tables and brings more neighborhood regulars inside!',
+      },
+      {
+        id: 'bakery_tier2',
+        name: 'Artisan Bakery Menu',
+        cost: 65,
+        icon: '🥐',
+        desc: 'Unlocks Cinnamon Rolls & Fluffy Egg Sandos for your Pastry Display Case!',
+      },
+      {
+        id: 'merch_corner',
+        name: 'Merchandise Corner',
+        cost: 90,
+        icon: '🛍️',
+        desc: 'Renovates the dusty corner into a Boutique Merch Shelf to sell beans, mugs, totes & pins!',
+      },
+    ];
+
+    const CUSTOMER_STYLES = [
+      { name: 'Shiba',  fur: '#e09a4b', belly: '#fff1d6', ear: '#c77a2e', shirt: '#547aa5', type: 'dog' },
+      { name: 'Bunny',  fur: '#e9dfd5', belly: '#ffffff', ear: '#f2b8b8', shirt: '#c96f7b', type: 'bunny' },
+      { name: 'Bear',   fur: '#7e553b', belly: '#c69b75', ear: '#63402a', shirt: '#5e8b6a', type: 'bear' },
+      { name: 'Fox',    fur: '#d96934', belly: '#fff4e3', ear: '#40261b', shirt: '#4f5d75', type: 'fox' },
+      { name: 'Tabby',  fur: '#9ba3a8', belly: '#eef2f5', ear: '#70787d', shirt: '#b6894c', type: 'cat' },
+      { name: 'Human',  fur: '#f0c4a0', belly: '#f0c4a0', ear: '#4a3328', shirt: '#7b6399', type: 'human' },
+    ];
+
+    // =========================================================================
+    // 2. PROCEDURAL COZY WEB AUDIO SYNTH
+    // =========================================================================
+
+    const SoundFX = (() => {
+      let ctx = null;
+      let enabled = true;
+
+      function ensure() {
+        if (!enabled) return null;
+        if (!ctx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (!AC) return null;
+          ctx = new AC();
+        }
+        if (ctx.state === 'suspended') ctx.resume();
+        return ctx;
+      }
+
+      function tone(freq, dur, type = 'sine', vol = 0.08, delay = 0, slideTo = null) {
+        const ac = ensure();
+        if (!ac) return;
+        const t = ac.currentTime + delay;
+        const osc = ac.createOscillator();
+        const gain = ac.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, t);
+        if (slideTo) osc.frequency.exponentialRampToValueAtTime(slideTo, t + dur);
+        gain.gain.setValueAtTime(0.0001, t);
+        gain.gain.exponentialRampToValueAtTime(vol, t + 0.015);
+        gain.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+        osc.connect(gain);
+        gain.connect(ac.destination);
+        osc.start(t);
+        osc.stop(t + dur + 0.02);
+      }
+
+      function noise(dur, vol = 0.04, freq = 1400) {
+        const ac = ensure();
+        if (!ac) return;
+        const bufSize = Math.floor(ac.sampleRate * dur);
+        const buf = ac.createBuffer(1, bufSize, ac.sampleRate);
+        const data = buf.getChannelData(0);
+        for (let i = 0; i < bufSize; i++) data[i] = (Math.random() * 2 - 1) * (1 - i / bufSize);
+        const src = ac.createBufferSource();
+        src.buffer = buf;
+        const filter = ac.createBiquadFilter();
+        filter.type = 'bandpass';
+        filter.frequency.value = freq;
+        const gain = ac.createGain();
+        gain.gain.value = vol;
+        src.connect(filter);
+        filter.connect(gain);
+        gain.connect(ac.destination);
+        src.start();
+      }
+
+      function getContext() {
+        if (!ctx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (!AC) return null;
+          ctx = new AC();
+        }
+        if (ctx.state === 'suspended') ctx.resume();
+        return ctx;
+      }
+
+      return {
+        getContext,
+        isEnabled: () => enabled,
+        toggle: () => { enabled = !enabled; return enabled; },
+        chime: () => {
+          tone(659.25, 0.22, 'triangle', 0.07, 0);
+          tone(880, 0.32, 'triangle', 0.06, 0.1);
+        },
+        cash: () => {
+          tone(987.77, 0.1, 'triangle', 0.07, 0);
+          tone(1318.5, 0.26, 'sine', 0.08, 0.07);
+          tone(1567.98, 0.22, 'sine', 0.05, 0.13);
+        },
+        meow: () => {
+          tone(520, 0.14, 'triangle', 0.075, 0, 740);
+          tone(740, 0.18, 'triangle', 0.06, 0.12, 460);
+        },
+        pickup: () => {
+          tone(320, 0.08, 'triangle', 0.06, 0, 440);
+          noise(0.06, 0.025, 900);
+        },
+        stock: () => {
+          tone(440, 0.09, 'triangle', 0.06, 0);
+          tone(554.37, 0.12, 'triangle', 0.06, 0.06);
+          tone(659.25, 0.16, 'triangle', 0.05, 0.12);
+        },
+        brewStep: () => {
+          tone(392, 0.08, 'sine', 0.06, 0, 520);
+          noise(0.09, 0.025, 2200);
+        },
+        pourPerfect: () => {
+          noise(0.18, 0.03, 1800);
+          tone(523.25, 0.14, 'triangle', 0.07, 0.04);
+          tone(659.25, 0.14, 'triangle', 0.07, 0.12);
+          tone(783.99, 0.24, 'triangle', 0.08, 0.20);
+        },
+        pourGood: () => {
+          noise(0.16, 0.025, 1600);
+          tone(440, 0.14, 'triangle', 0.06, 0.04);
+          tone(587.33, 0.2, 'triangle', 0.06, 0.12);
+        },
+        sweep: () => {
+          noise(0.15, 0.035, 1100);
+          tone(680, 0.12, 'sine', 0.045, 0.07, 880);
+        },
+        unlock: () => {
+          [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => tone(f, 0.24, 'triangle', 0.07, i * 0.08));
+        },
+        err: () => {
+          tone(220, 0.14, 'sawtooth', 0.04, 0, 170);
+        },
+      };
+    })();
+
+    // =========================================================================
+    // 2B. COZY CAFÉ LO-FI BOSSA BACKGROUND MUSIC ENGINE
+    // =========================================================================
+
+    const CozyMusic = (() => {
+      let enabled = true;
+      let running = false;
+      let timerId = null;
+      let musicBus = null;
+      let noiseBuf = null;
+      let stepIndex = 0; // 8th-note steps (8 steps per bar, 64 steps per 8-bar phrase)
+      let nextStepTime = 0;
+      let phraseCount = 0;
+
+      // Convert MIDI note number to Hz
+      const midi = (n) => 440 * Math.pow(2, (n - 69) / 12);
+
+      // Warm 8-bar F-major café jazz/bossa progression
+      const PROGRESSION = [
+        { bass: 41, bassAlt: 48, chord: [57, 60, 64, 67] }, // Fmaj9
+        { bass: 38, bassAlt: 45, chord: [57, 60, 64, 69] }, // Dm9
+        { bass: 43, bassAlt: 50, chord: [58, 62, 65, 69] }, // Gm9
+        { bass: 48, bassAlt: 43, chord: [58, 62, 64, 69] }, // C13
+        { bass: 45, bassAlt: 52, chord: [55, 60, 64, 67] }, // Am7
+        { bass: 50, bassAlt: 45, chord: [57, 60, 66, 69] }, // D7
+        { bass: 43, bassAlt: 50, chord: [58, 62, 65, 69] }, // Gm9
+        { bass: 48, bassAlt: 43, chord: [58, 62, 64, 67] }, // C9
+      ];
+
+      // Gentle café melody motifs (null = rest) across 8 steps per bar
+      const MELODY_A = [
+        [72, null, 74, null, 76, null, 72, null],
+        [null, 74, null, 72, 69, null, null, null],
+        [70, null, 74, null, 77, null, 74, null],
+        [null, 76, null, 74, 72, null, null, null],
+        [76, null, 79, null, 76, null, 72, null],
+        [null, 74, null, 72, 69, null, 72, null],
+        [74, null, 72, null, 70, null, 69, null],
+        [67, null, null, 72, null, null, null, null],
+      ];
+
+      const MELODY_B = [
+        [76, null, null, 74, 72, null, 69, null],
+        [null, 72, null, 74, null, null, 72, null],
+        [74, null, 77, null, 74, null, 70, null],
+        [null, 72, null, 76, 74, null, null, null],
+        [79, null, 76, null, 72, null, 74, null],
+        [null, 72, null, 69, 66, null, 69, null],
+        [70, null, 74, null, 72, null, 69, null],
+        [72, null, null, null, null, null, null, null],
+      ];
+
+      function ensureBus(ac) {
+        if (!musicBus) {
+          const lpf = ac.createBiquadFilter();
+          lpf.type = 'lowpass';
+          lpf.frequency.value = 2300;
+          lpf.Q.value = 0.6;
+
+          const gain = ac.createGain();
+          gain.gain.value = enabled ? 0.24 : 0.0001;
+
+          lpf.connect(gain);
+          gain.connect(ac.destination);
+          musicBus = { input: lpf, gain };
+        }
+        if (!noiseBuf) {
+          const len = Math.floor(ac.sampleRate * 0.08);
+          noiseBuf = ac.createBuffer(1, len, ac.sampleRate);
+          const d = noiseBuf.getChannelData(0);
+          for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / len);
+        }
+        return musicBus;
+      }
+
+      // Warm Rhodes-style electric piano voice
+      function playRhodes(ac, dest, freq, time, dur, vol = 0.11) {
+        const osc1 = ac.createOscillator();
+        const osc2 = ac.createOscillator();
+        const g = ac.createGain();
+        const g2 = ac.createGain();
+        osc1.type = 'sine';
+        osc2.type = 'triangle';
+        osc1.frequency.setValueAtTime(freq, time);
+        osc2.frequency.setValueAtTime(freq * 2, time);
+
+        g.gain.setValueAtTime(0.0001, time);
+        g.gain.linearRampToValueAtTime(vol, time + 0.025);
+        g.gain.exponentialRampToValueAtTime(vol * 0.45, time + 0.35);
+        g.gain.exponentialRampToValueAtTime(0.0001, time + dur);
+
+        g2.gain.setValueAtTime(vol * 0.16, time);
+        g2.gain.exponentialRampToValueAtTime(0.0001, time + Math.min(0.28, dur * 0.5));
+
+        osc1.connect(g);
+        osc2.connect(g2);
+        g2.connect(g);
+        g.connect(dest);
+
+        osc1.start(time);
+        osc2.start(time);
+        osc1.stop(time + dur + 0.03);
+        osc2.stop(time + dur + 0.03);
+      }
+
+      // Soft upright bass pluck
+      function playBass(ac, dest, freq, time, dur) {
+        const osc = ac.createOscillator();
+        const g = ac.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(freq, time);
+        g.gain.setValueAtTime(0.0001, time);
+        g.gain.linearRampToValueAtTime(0.24, time + 0.02);
+        g.gain.exponentialRampToValueAtTime(0.0001, time + dur);
+        osc.connect(g);
+        g.connect(dest);
+        osc.start(time);
+        osc.stop(time + dur + 0.03);
+      }
+
+      // Delicate music-box / celesta melody note
+      function playMelody(ac, dest, freq, time, dur) {
+        const osc = ac.createOscillator();
+        const g = ac.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq, time);
+        g.gain.setValueAtTime(0.0001, time);
+        g.gain.linearRampToValueAtTime(0.11, time + 0.018);
+        g.gain.exponentialRampToValueAtTime(0.0001, time + dur);
+        osc.connect(g);
+        g.connect(dest);
+        osc.start(time);
+        osc.stop(time + dur + 0.03);
+      }
+
+      // Subtle brushed shaker & pillowy lo-fi kick
+      function playBrush(ac, dest, time, accent) {
+        const src = ac.createBufferSource();
+        src.buffer = noiseBuf;
+        const hp = ac.createBiquadFilter();
+        hp.type = 'bandpass';
+        hp.frequency.value = 3400;
+        const g = ac.createGain();
+        g.gain.setValueAtTime(accent ? 0.055 : 0.028, time);
+        g.gain.exponentialRampToValueAtTime(0.0001, time + 0.065);
+        src.connect(hp);
+        hp.connect(g);
+        g.connect(dest);
+        src.start(time);
+      }
+
+      function playSoftKick(ac, dest, time) {
+        const osc = ac.createOscillator();
+        const g = ac.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(105, time);
+        osc.frequency.exponentialRampToValueAtTime(46, time + 0.11);
+        g.gain.setValueAtTime(0.0001, time);
+        g.gain.linearRampToValueAtTime(0.22, time + 0.01);
+        g.gain.exponentialRampToValueAtTime(0.0001, time + 0.14);
+        osc.connect(g);
+        g.connect(dest);
+        osc.start(time);
+        osc.stop(time + 0.16);
+      }
+
+      function scheduleStep(ac, step, time) {
+        const bus = ensureBus(ac);
+        const bar = Math.floor(step / 8) % PROGRESSION.length;
+        const beatInBar = step % 8; // 0..7 (8th notes)
+        const chordInfo = PROGRESSION[bar];
+        const isPrep = typeof state !== 'undefined' && state.phase === 'prep';
+
+        // Bossa-inspired Rhodes comping on steps 0, 3, 6
+        if (beatInBar === 0 || beatInBar === 3 || (!isPrep && beatInBar === 6)) {
+          const dur = beatInBar === 0 ? 1.05 : 0.72;
+          const vol = beatInBar === 0 ? 0.105 : 0.075;
+          chordInfo.chord.forEach((n, idx) => {
+            playRhodes(ac, bus.input, midi(n), time + idx * 0.016, dur, vol);
+          });
+        }
+
+        // Warm walking / bossa bass on 0, 3, 4
+        if (beatInBar === 0) {
+          playBass(ac, bus.input, midi(chordInfo.bass), time, 0.95);
+        } else if (beatInBar === 3) {
+          playBass(ac, bus.input, midi(chordInfo.bassAlt), time, 0.38);
+        } else if (beatInBar === 4) {
+          playBass(ac, bus.input, midi(chordInfo.bassAlt), time, 0.75);
+        }
+
+        // Soft percussion (gentler during morning prep)
+        if (!isPrep) {
+          if (beatInBar === 0 || beatInBar === 3) playSoftKick(ac, bus.input, time);
+          playBrush(ac, bus.input, time, beatInBar === 2 || beatInBar === 6);
+        } else if (beatInBar % 2 === 0) {
+          playBrush(ac, bus.input, time, false);
+        }
+
+        // Play melody on alternating phrases (with occasional breathing space)
+        if (phraseCount % 3 !== 2) {
+          const chart = phraseCount % 2 === 0 ? MELODY_A : MELODY_B;
+          const note = chart[bar][beatInBar];
+          if (note) {
+            playMelody(ac, bus.input, midi(note), time + 0.01, 0.75);
+          }
+        }
+      }
+
+      function scheduler() {
+        if (!running || !enabled) return;
+        const ac = SoundFX.getContext();
+        if (!ac || ac.state !== 'running') return;
+
+        const baseEighth = 0.39; // ~77 BPM cozy café sway
+        while (nextStepTime < ac.currentTime + 0.25) {
+          const swing = (stepIndex % 2 === 1) ? 0.022 : 0;
+          scheduleStep(ac, stepIndex, nextStepTime + swing);
+          nextStepTime += baseEighth;
+          stepIndex = (stepIndex + 1) % 64;
+          if (stepIndex === 0) phraseCount += 1;
+        }
+      }
+
+      function start() {
+        if (!enabled) return;
+        const ac = SoundFX.getContext();
+        if (!ac) return;
+        const bus = ensureBus(ac);
+        bus.gain.gain.cancelScheduledValues(ac.currentTime);
+        bus.gain.gain.setTargetAtTime(0.24, ac.currentTime, 0.22);
+        if (running) return;
+        running = true;
+        nextStepTime = ac.currentTime + 0.08;
+        timerId = setInterval(scheduler, 80);
+      }
+
+      function stop() {
+        running = false;
+        if (timerId) { clearInterval(timerId); timerId = null; }
+        const ac = SoundFX.getContext();
+        if (ac && musicBus) {
+          musicBus.gain.gain.cancelScheduledValues(ac.currentTime);
+          musicBus.gain.gain.setTargetAtTime(0.0001, ac.currentTime, 0.12);
+        }
+      }
+
+      function toggle() {
+        enabled = !enabled;
+        if (enabled) start();
+        else stop();
+        return enabled;
+      }
+
+      document.addEventListener('visibilitychange', () => {
+        if (document.hidden) {
+          if (running) stop();
+        } else if (enabled && activeModal !== 'splash') {
+          start();
+        }
+      });
+
+      return { start, stop, toggle, isEnabled: () => enabled };
+    })();
+
+    // =========================================================================
+    // 3. STATION GEOMETRY & COLLIDERS
+    // =========================================================================
+
+    // Stations in pixel coords (tile * 40)
+    const STATIONS = {
+      delivery: { id: 'delivery', label: 'Delivery Mat', x: 1 * TILE, y: 2 * TILE, w: 3 * TILE, h: 2 * TILE, solid: false },
+      laptop:   { id: 'laptop',   label: 'Café Laptop (Shop)', x: 4 * TILE, y: 1.5 * TILE, w: 2 * TILE, h: 1.1 * TILE, solid: true },
+      trash:    { id: 'trash',    label: 'Compost Bin', x: 6.2 * TILE, y: 1.5 * TILE, w: 1 * TILE, h: 1 * TILE, solid: true },
+      brewBar:  { id: 'brewBar',  label: 'Espresso & Brew Bar', x: 5 * TILE, y: 4 * TILE, w: 4 * TILE, h: 1.2 * TILE, solid: true },
+      register: { id: 'register', label: 'Service Counter & Register', x: 9 * TILE, y: 4 * TILE, w: 4 * TILE, h: 1.2 * TILE, solid: true },
+      pastry:   { id: 'pastry',   label: 'Pastry Display Case', x: 14.5 * TILE, y: 4 * TILE, w: 4 * TILE, h: 1.2 * TILE, solid: true },
+      merch:    { id: 'merch',    label: 'Merchandise Corner', x: 20.5 * TILE, y: 3.5 * TILE, w: 2.3 * TILE, h: 5 * TILE, solid: true },
+      doorSign: { id: 'doorSign', label: 'Open / Closed Sign', x: 7.4 * TILE, y: 11.4 * TILE, w: 1.5 * TILE, h: 1.1 * TILE, solid: false },
+    };
+
+    const BASE_TABLES = [
+      { id: 't1', x: 5.5 * TILE, y: 8.2 * TILE, r: 26, tier: 1, seatL: { x: 4.3 * TILE, y: 8.2 * TILE }, seatR: { x: 6.7 * TILE, y: 8.2 * TILE } },
+      { id: 't2', x: 12.2 * TILE, y: 8.2 * TILE, r: 26, tier: 1, seatL: { x: 11.0 * TILE, y: 8.2 * TILE }, seatR: { x: 13.4 * TILE, y: 8.2 * TILE } },
+      { id: 't3', x: 16.8 * TILE, y: 8.2 * TILE, r: 26, tier: 2, seatL: { x: 15.6 * TILE, y: 8.2 * TILE }, seatR: { x: 18.0 * TILE, y: 8.2 * TILE } },
+      { id: 't4', x: 15.0 * TILE, y: 10.6 * TILE, r: 26, tier: 2, seatL: { x: 13.8 * TILE, y: 10.6 * TILE }, seatR: { x: 16.2 * TILE, y: 10.6 * TILE } },
+    ];
+
+    // Queue positions in front of the service counter
+    const QUEUE_SLOTS = [
+      { x: 11.0 * TILE, y: 5.95 * TILE },
+      { x: 10.0 * TILE, y: 6.45 * TILE },
+      { x: 9.0 * TILE,  y: 6.75 * TILE },
+      { x: 8.0 * TILE,  y: 6.95 * TILE },
+    ];
+
+    const DOOR_POS = { x: 10.5 * TILE, y: 12.4 * TILE };
+
+    // =========================================================================
+    // 4. GAME STATE
+    // =========================================================================
+
+    function createInitialState() {
+      return {
+        day: 1,
+        phase: 'prep', // 'prep' | 'open' | 'closing' | 'ledger'
+        dayTime: 0,    // 0 .. 100 (8:00 AM -> 6:00 PM)
+        dayDuration: 105, // seconds per open day
+        coins: 45,
+        coziness: 10, // grows rating 1.0 -> 5.0
+        totalServed: 0,
+        unlockedRecipes: ['espresso', 'americano'],
+        upgrades: {},
+        barStock: { beans: 12, milk: 10, syrup: 6 },
+        pastryStock: { croissant: 2, muffin: 1, cinnamon: 0, sando: 0 },
+        merchStock: { beans_bag: 0, calico_mug: 0, tote_bag: 0, cat_pin: 0 },
+        crates: [
+          // Starter crate on Day 1 morning so player immediately experiences physical stocking!
+          { id: 'c_init_1', kind: 'food', itemId: 'croissant', qty: 4, label: 'Butter Croissants (×4)', icon: '🥐', x: 2.2 * TILE, y: 3.0 * TILE },
+        ],
+        messes: [
+          // Starter cozy crumb mess on Day 1 morning
+          { id: 'm_init_1', kind: 'crumbs', x: 8.8 * TILE, y: 9.0 * TILE },
+        ],
+        craving: { kind: 'food', id: 'croissant', name: 'Butter Croissant' },
+        dayStats: {
+          drinksSold: 0,
+          foodSold: 0,
+          merchSold: 0,
+          revenue: 0,
+          tips: 0,
+          tidyBonus: 0,
+        },
+        tutorialFlags: {
+          stockedOnce: false,
+          cleanedOnce: false,
+          openedOnce: false,
+          brewedOnce: false,
+        },
+        player: {
+          x: 9.5 * TILE,
+          y: 3.1 * TILE,
+          vx: 0,
+          vy: 0,
+          dir: 'down',
+          walkCycle: 0,
+          tailPhase: 0,
+          blinkTimer: 2.5,
+          happyTimer: 0,
+          sweepTimer: 0,
+          held: null, // null | { type:'crate', crate } | { type:'drink', recipeId, quality }
+          walkTarget: null, // { x, y, onArriveAction }
+        },
+      };
+    }
+
+    let state = createInitialState();
+
+    // Runtime transient entities (not persisted directly)
+    let customers = [];
+    let particles = [];
+    let popups = [];
+    let spawnTimer = 2.0;
+    let ambientWalkers = [];
+    let activeModal = 'splash'; // null | 'splash' | 'brew' | 'recipes' | 'catalog' | 'ledger'
+    let catalogTab = 'supplies';
+    let nearTarget = null;
+
+    // Brew Bar mini-game state
+    const brewState = {
+      steps: [],
+      pouring: false,
+      pourPos: 0.5,
+      pourDir: 1,
+      targetRecipeId: null,
+    };
+
+    // =========================================================================
+    // 5. SAVE / LOAD (localStorage)
+    // =========================================================================
+
+    function saveGame() {
+      try {
+        const data = {
+          day: state.day,
+          coins: state.coins,
+          coziness: state.coziness,
+          totalServed: state.totalServed,
+          unlockedRecipes: state.unlockedRecipes,
+          upgrades: state.upgrades,
+          barStock: state.barStock,
+          pastryStock: state.pastryStock,
+          merchStock: state.merchStock,
+          crates: state.crates,
+          messes: state.messes,
+          craving: state.craving,
+          tutorialFlags: state.tutorialFlags,
+        };
+        localStorage.setItem(SAVE_KEY, JSON.stringify(data));
+      } catch (e) { /* ignore quota */ }
+    }
+
+    function loadGame() {
+      try {
+        const raw = localStorage.getItem(SAVE_KEY);
+        if (!raw) return false;
+        const d = JSON.parse(raw);
+        if (!d || typeof d.day !== 'number') return false;
+        state = createInitialState();
+        state.day = d.day;
+        state.coins = d.coins;
+        state.coziness = d.coziness || 10;
+        state.totalServed = d.totalServed || 0;
+        state.unlockedRecipes = d.unlockedRecipes || ['espresso', 'americano'];
+        state.upgrades = d.upgrades || {};
+        state.barStock = d.barStock || { beans: 12, milk: 10, syrup: 6 };
+        state.pastryStock = Object.assign({ croissant: 0, muffin: 0, cinnamon: 0, sando: 0 }, d.pastryStock);
+        state.merchStock = Object.assign({ beans_bag: 0, calico_mug: 0, tote_bag: 0, cat_pin: 0 }, d.merchStock);
+        state.crates = Array.isArray(d.crates) ? d.crates : [];
+        state.messes = Array.isArray(d.messes) ? d.messes : [];
+        state.craving = d.craving || rollDailyCraving();
+        state.tutorialFlags = Object.assign(state.tutorialFlags, d.tutorialFlags || {});
+        return true;
+      } catch (e) {
+        return false;
+      }
+    }
+
+    function resetGame() {
+      localStorage.removeItem(SAVE_KEY);
+      state = createInitialState();
+      customers = [];
+      particles = [];
+      popups = [];
+      closeAllModals();
+      updateHUD();
+      showToast('Fresh café started! Welcome back, Calico!');
+    }
+
+    // =========================================================================
+    // 6. HELPERS & ECONOMY
+    // =========================================================================
+
+    function hasUpgrade(id) { return !!state.upgrades[id]; }
+
+    function getStarRating() {
+      const recipeBonus = (state.unlockedRecipes.length - 2) * 0.25;
+      const upgBonus = Object.keys(state.upgrades).length * 0.35;
+      const cozyBonus = Math.min(1.5, state.coziness / 55);
+      return Math.min(5.0, 1.0 + recipeBonus + upgBonus + cozyBonus);
+    }
+
+    function getTipMultiplier() {
+      let m = 1.0;
+      if (hasUpgrade('decor_plants')) m += 0.15;
+      if (hasUpgrade('fairy_lights')) m += 0.20;
+      if (state.messes.length === 0) m += 0.10;
+      else m -= Math.min(0.25, state.messes.length * 0.06);
+      return Math.max(0.7, m);
+    }
+
+    function getAvailableTables() {
+      return BASE_TABLES.filter(t => t.tier === 1 || hasUpgrade('extra_tables'));
+    }
+
+    function rollDailyCraving() {
+      const pool = [];
+      state.unlockedRecipes.forEach(rid => {
+        const r = RECIPES.find(x => x.id === rid);
+        if (r) pool.push({ kind: 'drink', id: r.id, name: r.name });
+      });
+      FOOD_ITEMS.filter(f => f.tier === 1 || hasUpgrade('bakery_tier2')).forEach(f => {
+        pool.push({ kind: 'food', id: f.id, name: f.name });
+      });
+      if (hasUpgrade('merch_corner')) {
+        MERCH_ITEMS.forEach(m => pool.push({ kind: 'merch', id: m.id, name: m.name }));
+      }
+      return pool[Math.floor(Math.random() * pool.length)] || { kind: 'drink', id: 'espresso', name: 'Espresso' };
+    }
+
+    function formatClock() {
+      const totalMins = Math.floor(8 * 60 + (state.dayTime / 100) * 10 * 60); // 8:00 AM .. 6:00 PM
+      const h24 = Math.floor(totalMins / 60);
+      const mins = Math.floor((totalMins % 60) / 5) * 5;
+      const ampm = h24 >= 12 ? 'PM' : 'AM';
+      const h12 = ((h24 + 11) % 12) + 1;
+      return `${h12}:${String(mins).padStart(2, '0')} ${ampm}`;
+    }
+
+    function spawnPopup(x, y, text, color = '#fff7d6') {
+      popups.push({ x, y, text, color, life: 1.35, maxLife: 1.35 });
+    }
+
+    function spawnBurst(x, y, color, count = 8) {
+      for (let i = 0; i < count; i++) {
+        const a = (Math.PI * 2 * i) / count + Math.random() * 0.4;
+        const sp = 28 + Math.random() * 48;
+        particles.push({
+          x, y,
+          vx: Math.cos(a) * sp,
+          vy: Math.sin(a) * sp - 16,
+          size: 3 + Math.random() * 3,
+          color,
+          life: 0.45 + Math.random() * 0.3,
+          maxLife: 0.75,
+        });
+      }
+    }
+
+    function showToast(msg) {
+      const area = document.getElementById('toast-area');
+      const el = document.createElement('div');
+      el.className = 'toast';
+      el.textContent = msg;
+      area.appendChild(el);
+      setTimeout(() => { el.remove(); }, 2500);
+    }
+
+    // =========================================================================
+    // 7. INPUT HANDLING (WASD/Arrows + E/Space + Click-to-Walk)
+    // =========================================================================
+
+    const keys = {};
+
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'Tab') e.preventDefault();
+      const k = e.key.toLowerCase();
+
+      if (activeModal === 'splash') {
+        if (k === 'enter' || k === ' ') startFromSplash();
+        return;
+      }
+
+      if (activeModal) {
+        if (k === 'escape') {
+          if (activeModal !== 'ledger') closeAllModals();
+          return;
+        }
+        if (activeModal === 'brew') {
+          if (k === ' ' && brewState.pouring) {
+            e.preventDefault();
+            finishPour();
+            return;
+          }
+          const num = parseInt(k, 10);
+          if (num >= 1 && num <= 7) {
+            const ing = Object.values(INGREDIENTS)[num - 1];
+            if (ing) addBrewIngredient(ing.id);
+          }
+          return;
+        }
+        if (activeModal === 'recipes' && k === 'r') { closeAllModals(); return; }
+        if (activeModal === 'catalog' && k === 'tab') { closeAllModals(); return; }
+        return;
+      }
+
+      keys[k] = true;
+      if (['w', 'a', 's', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'].includes(k)) {
+        state.player.walkTarget = null;
+      }
+      if (k === 'e' || k === ' ') {
+        e.preventDefault();
+        performInteract();
+      } else if (k === 'r') {
+        openRecipesModal();
+      } else if (k === 'tab') {
+        openCatalogModal('supplies');
+      } else if (k === 'm') {
+        triggerMeow();
+      }
+    });
+
+    window.addEventListener('keyup', (e) => {
+      keys[e.key.toLowerCase()] = false;
+    });
+
+    const canvas = document.getElementById('game');
+    const ctx = canvas.getContext('2d');
+
+    canvas.addEventListener('pointerdown', (e) => {
+      if (activeModal) return;
+      const rect = canvas.getBoundingClientRect();
+      const mx = ((e.clientX - rect.left) / rect.width) * W;
+      const my = ((e.clientY - rect.top) / rect.height) * H;
+
+      // Check if clicking near a crate, mess, or station to walk & interact
+      let targetX = Math.max(TILE * 1.1, Math.min(W - TILE * 1.1, mx));
+      let targetY = Math.max(TILE * 2.2, Math.min(11.7 * TILE, my));
+      let autoInteract = false;
+
+      // Clicking near a station or mess or crate sets auto-interact upon arrival
+      for (const c of state.crates) {
+        if (Math.hypot(mx - c.x, my - c.y) < 34) {
+          targetX = c.x; targetY = c.y; autoInteract = true; break;
+        }
+      }
+      if (!autoInteract) {
+        for (const m of state.messes) {
+          if (Math.hypot(mx - m.x, my - m.y) < 32) {
+            targetX = m.x; targetY = m.y; autoInteract = true; break;
+          }
+        }
+      }
+      if (!autoInteract) {
+        for (const st of Object.values(STATIONS)) {
+          if (mx >= st.x - 14 && mx <= st.x + st.w + 14 && my >= st.y - 14 && my <= st.y + st.h + 14) {
+            // Walk to the accessible side of each station
+            if (st.id === 'brewBar' || st.id === 'register') {
+              targetX = st.x + st.w / 2;
+              targetY = st.y - 24;
+            } else if (st.id === 'pastry') {
+              targetX = st.x + st.w / 2;
+              targetY = st.y + st.h + 24;
+            } else if (st.id === 'merch') {
+              targetX = st.x - 24;
+              targetY = st.y + st.h / 2;
+            } else if (st.id === 'laptop' || st.id === 'trash') {
+              targetX = st.x + st.w / 2;
+              targetY = st.y + st.h + 22;
+            } else {
+              targetX = st.x + st.w / 2;
+              targetY = st.y + st.h / 2;
+            }
+            autoInteract = true;
+            break;
+          }
+        }
+      }
+
+      state.player.walkTarget = { x: targetX, y: targetY, autoInteract };
+      spawnBurst(mx, my, '#f7dfb5', 4);
+    });
+
+    function triggerMeow() {
+      SoundFX.meow();
+      state.player.happyTimer = 0.9;
+      spawnPopup(state.player.x, state.player.y - 34, 'Mrrp! ♪', '#ffdf9e');
+      spawnBurst(state.player.x, state.player.y - 14, '#ffb7a5', 5);
+    }
+
+    // =========================================================================
+    // 8. CONTEXT-SENSITIVE INTERACTION SYSTEM
+    // =========================================================================
+
+    function findNearestInteraction() {
+      const p = state.player;
+      const candidates = [];
+
+      // 1. Crates on floor (only if hands empty)
+      if (!p.held) {
+        for (const c of state.crates) {
+          const d = Math.hypot(p.x - c.x, p.y - c.y);
+          if (d < 62) {
+            candidates.push({ dist: d - 12, type: 'crate', obj: c, label: `Pick up ${c.label}` });
+          }
+        }
+      }
+
+      // 2. Messes on floor/tables (if hands empty)
+      if (!p.held) {
+        for (const m of state.messes) {
+          const d = Math.hypot(p.x - m.x, p.y - m.y);
+          if (d < 56) {
+            candidates.push({
+              dist: d - 8,
+              type: 'mess',
+              obj: m,
+              label: m.kind === 'cup' ? 'Clear Dirty Cup (+$2)' : 'Sweep Crumbs (+$2)',
+            });
+          }
+        }
+      }
+
+      // 3. Stations
+      const distToRect = (st) => {
+        const cx = Math.max(st.x, Math.min(p.x, st.x + st.w));
+        const cy = Math.max(st.y, Math.min(p.y, st.y + st.h));
+        return Math.hypot(p.x - cx, p.y - cy);
+      };
+
+      // Laptop
+      const dLap = distToRect(STATIONS.laptop);
+      if (dLap < 48) {
+        candidates.push({ dist: dLap, type: 'laptop', label: 'Open Café Laptop (Supplies & Upgrades)' });
+      }
+
+      // Trash / Compost (if holding a drink or crate)
+      const dTrash = distToRect(STATIONS.trash);
+      if (dTrash < 46 && p.held && p.held.type === 'drink') {
+        candidates.push({ dist: dTrash, type: 'trash', label: 'Discard Held Drink' });
+      }
+
+      // Brew Bar
+      const dBrew = distToRect(STATIONS.brewBar);
+      if (dBrew < 48) {
+        if (p.held && p.held.type === 'crate' && p.held.crate.kind === 'bar') {
+          candidates.push({ dist: dBrew - 15, type: 'stock_bar', label: 'Restock Espresso Bar' });
+        } else if (!p.held) {
+          candidates.push({ dist: dBrew, type: 'brew', label: 'Use Espresso & Brew Bar' });
+        }
+      }
+
+      // Service Counter / Register
+      const dReg = distToRect(STATIONS.register);
+      if (dReg < 52) {
+        const frontCustomer = getFrontQueueCustomer();
+        if (frontCustomer) {
+          if (frontCustomer.intent === 'checkout') {
+            candidates.push({
+              dist: dReg - 18,
+              type: 'checkout',
+              obj: frontCustomer,
+              label: `Ring Up ${frontCustomer.carriedItem.name} (+$${frontCustomer.carriedItem.sellPrice})`,
+            });
+          } else if (frontCustomer.intent === 'coffee') {
+            if (p.held && p.held.type === 'drink') {
+              const r = RECIPES.find(x => x.id === p.held.recipeId);
+              candidates.push({
+                dist: dReg - 20,
+                type: 'serve_coffee',
+                obj: frontCustomer,
+                label: `Serve ${r.name} to ${frontCustomer.style.name}`,
+              });
+            } else {
+              const wanted = RECIPES.find(x => x.id === frontCustomer.wantedRecipeId);
+              candidates.push({
+                dist: dReg - 6,
+                type: 'brew',
+                label: `Brew ${wanted.name} for ${frontCustomer.style.name}`,
+              });
+            }
+          }
+        }
+      }
+
+      // Pastry Display Case
+      const dPastry = distToRect(STATIONS.pastry);
+      if (dPastry < 52) {
+        if (p.held && p.held.type === 'crate' && p.held.crate.kind === 'food') {
+          candidates.push({ dist: dPastry - 18, type: 'stock_pastry', label: `Stock ${p.held.crate.label}` });
+        } else {
+          const totalPastries = Object.values(state.pastryStock).reduce((a, b) => a + b, 0);
+          candidates.push({ dist: dPastry + 10, type: 'inspect_pastry', label: `Pastry Case (${totalPastries} stocked)` });
+        }
+      }
+
+      // Merchandise Corner
+      const dMerch = distToRect(STATIONS.merch);
+      if (dMerch < 54) {
+        if (!hasUpgrade('merch_corner')) {
+          candidates.push({ dist: dMerch + 5, type: 'merch_locked', label: 'Merchandise Corner (Unlock in Shop!)' });
+        } else if (p.held && p.held.type === 'crate' && p.held.crate.kind === 'merch') {
+          candidates.push({ dist: dMerch - 18, type: 'stock_merch', label: `Stock ${p.held.crate.label}` });
+        } else {
+          const totalMerch = Object.values(state.merchStock).reduce((a, b) => a + b, 0);
+          candidates.push({ dist: dMerch + 10, type: 'inspect_merch', label: `Merch Boutique (${totalMerch} stocked)` });
+        }
+      }
+
+      // Open / Closed Sign
+      const dSign = distToRect(STATIONS.doorSign);
+      if (dSign < 56) {
+        if (state.phase === 'prep') {
+          candidates.push({ dist: dSign - 8, type: 'toggle_open', label: 'Flip Sign to OPEN Café!' });
+        } else if (state.phase === 'open') {
+          candidates.push({ dist: dSign + 4, type: 'toggle_open', label: 'Close Café Early' });
+        }
+      }
+
+      if (candidates.length === 0) return null;
+      candidates.sort((a, b) => a.dist - b.dist);
+      return candidates[0];
+    }
+
+    function performInteract() {
+      const target = findNearestInteraction();
+      if (!target) {
+        // Put down crate on delivery mat if holding one and standing nearby
+        if (state.player.held && state.player.held.type === 'crate') {
+          showToast('Carry your crate to the glowing station to unpack it!');
+        }
+        return;
+      }
+
+      switch (target.type) {
+        case 'crate': {
+          state.crates = state.crates.filter(c => c.id !== target.obj.id);
+          state.player.held = { type: 'crate', crate: target.obj };
+          SoundFX.pickup();
+          spawnBurst(target.obj.x, target.obj.y, '#e7c697', 6);
+          updateHUD();
+          break;
+        }
+        case 'mess': {
+          state.messes = state.messes.filter(m => m.id !== target.obj.id);
+          state.player.sweepTimer = 0.45;
+          state.coins += 2;
+          state.dayStats.tidyBonus += 2;
+          state.coziness += 2;
+          state.tutorialFlags.cleanedOnce = true;
+          SoundFX.sweep();
+          spawnBurst(target.obj.x, target.obj.y, '#a7e3a1', 10);
+          spawnPopup(target.obj.x, target.obj.y - 16, 'Tidy! +$2', '#b8f2b0');
+          updateHUD();
+          saveGame();
+          break;
+        }
+        case 'laptop':
+          openCatalogModal('supplies');
+          break;
+        case 'trash':
+          state.player.held = null;
+          SoundFX.pickup();
+          showToast('Composted drink.');
+          updateHUD();
+          break;
+        case 'stock_bar': {
+          const c = state.player.held.crate;
+          state.barStock.beans += c.beans || 8;
+          state.barStock.milk += c.milk || 8;
+          state.barStock.syrup += c.syrup || 6;
+          state.player.held = null;
+          state.tutorialFlags.stockedOnce = true;
+          SoundFX.stock();
+          spawnBurst(STATIONS.brewBar.x + STATIONS.brewBar.w / 2, STATIONS.brewBar.y + 16, '#f6d58f', 12);
+          spawnPopup(STATIONS.brewBar.x + STATIONS.brewBar.w / 2, STATIONS.brewBar.y - 10, 'Bar Restocked!', '#fff3b8');
+          updateHUD();
+          saveGame();
+          break;
+        }
+        case 'stock_pastry': {
+          const c = state.player.held.crate;
+          state.pastryStock[c.itemId] = Math.min(10, (state.pastryStock[c.itemId] || 0) + c.qty);
+          state.player.held = null;
+          state.tutorialFlags.stockedOnce = true;
+          SoundFX.stock();
+          spawnBurst(STATIONS.pastry.x + STATIONS.pastry.w / 2, STATIONS.pastry.y + 16, '#ffd285', 14);
+          spawnPopup(STATIONS.pastry.x + STATIONS.pastry.w / 2, STATIONS.pastry.y - 10, `Stocked ${c.icon} ×${c.qty}!`, '#fff2b2');
+          updateHUD();
+          saveGame();
+          break;
+        }
+        case 'stock_merch': {
+          const c = state.player.held.crate;
+          state.merchStock[c.itemId] = Math.min(8, (state.merchStock[c.itemId] || 0) + c.qty);
+          state.player.held = null;
+          state.tutorialFlags.stockedOnce = true;
+          SoundFX.stock();
+          spawnBurst(STATIONS.merch.x + 20, STATIONS.merch.y + STATIONS.merch.h / 2, '#9ee6b8', 14);
+          spawnPopup(STATIONS.merch.x + 10, STATIONS.merch.y + 40, `Stocked ${c.icon} ×${c.qty}!`, '#c7ffd8');
+          updateHUD();
+          saveGame();
+          break;
+        }
+        case 'inspect_pastry':
+          openCatalogModal('supplies');
+          break;
+        case 'inspect_merch':
+          openCatalogModal('supplies');
+          break;
+        case 'merch_locked':
+          openCatalogModal('upgrades');
+          break;
+        case 'brew':
+          openBrewModal();
+          break;
+        case 'serve_coffee':
+          serveCoffeeToCustomer(target.obj);
+          break;
+        case 'checkout':
+          checkoutCustomer(target.obj);
+          break;
+        case 'toggle_open':
+          toggleCafeOpen();
+          break;
+      }
+    }
+
+    // =========================================================================
+    // 9. DAY PHASE CONTROL
+    // =========================================================================
+
+    function toggleCafeOpen() {
+      if (state.phase === 'prep') {
+        state.phase = 'open';
+        state.dayTime = 0;
+        state.tutorialFlags.openedOnce = true;
+        spawnTimer = 1.2;
+        SoundFX.chime();
+        spawnPopup(DOOR_POS.x, DOOR_POS.y - 44, 'Café OPEN! ☕', '#ffea9c');
+        showToast(`Day ${state.day} is OPEN! Customers are on their way.`);
+        updateHUD();
+      } else if (state.phase === 'open') {
+        state.phase = 'closing';
+        showToast('Sign flipped to CLOSED — finishing remaining guests!');
+        updateHUD();
+      }
+    }
+
+    function finishDayAndShowLedger() {
+      state.phase = 'ledger';
+      state.player.held = null;
+      SoundFX.unlock();
+      saveGame();
+      openLedgerModal();
+    }
+
+    function startNextMorning() {
+      state.day += 1;
+      state.phase = 'prep';
+      state.dayTime = 0;
+      state.dayStats = { drinksSold: 0, foodSold: 0, merchSold: 0, revenue: 0, tips: 0, tidyBonus: 0 };
+      state.craving = rollDailyCraving();
+      customers = [];
+      state.player.x = 9.5 * TILE;
+      state.player.y = 3.1 * TILE;
+      state.player.held = null;
+      state.player.walkTarget = null;
+      if (state.barStock.beans < 2 && state.coins < 16) {
+        state.barStock.beans += 5;
+        state.barStock.milk += 4;
+        showToast('A kind neighbor gifted you emergency coffee beans & milk!');
+      }
+      closeAllModals();
+      updateHUD();
+      saveGame();
+      showToast(`Good morning! Day ${state.day} — Today's Craving: ${state.craving.name}`);
+    }
+
+    // =========================================================================
+    // 10. CUSTOMER AI & SERVICE
+    // =========================================================================
+
+    function getFrontQueueCustomer() {
+      return customers.find(c => c.state === 'queue' && c.queueIndex === 0) || null;
+    }
+
+    function reassignQueueIndices() {
+      const queued = customers
+        .filter(c => c.state === 'queue')
+        .sort((a, b) => a.queueJoinedAt - b.queueJoinedAt);
+      queued.forEach((c, idx) => {
+        c.queueIndex = idx;
+        const slot = QUEUE_SLOTS[Math.min(idx, QUEUE_SLOTS.length - 1)];
+        c.tx = slot.x;
+        c.ty = slot.y;
+      });
+    }
+
+    function spawnCustomer() {
+      const maxCustomers = hasUpgrade('extra_tables') ? 6 : 4;
+      if (customers.length >= maxCustomers) return;
+
+      const queuedCount = customers.filter(c => c.state === 'queue').length;
+      if (queuedCount >= QUEUE_SLOTS.length) return;
+
+      const style = CUSTOMER_STYLES[Math.floor(Math.random() * CUSTOMER_STYLES.length)];
+      const fromLeft = Math.random() < 0.5;
+
+      // Decide intent: coffee, pastry, or merch (if available & stocked)
+      const stockedFoods = FOOD_ITEMS.filter(f => (state.pastryStock[f.id] || 0) > 0);
+      const stockedMerch = hasUpgrade('merch_corner')
+        ? MERCH_ITEMS.filter(m => (state.merchStock[m.id] || 0) > 0)
+        : [];
+
+      const roll = Math.random();
+      let intent = 'coffee';
+      let browseTarget = null;
+      let wantedItem = null;
+      let wantedRecipeId = null;
+
+      if (stockedMerch.length > 0 && roll < 0.28) {
+        intent = 'browse_merch';
+        // Favor daily craving if merch
+        const crav = stockedMerch.find(m => state.craving.kind === 'merch' && state.craving.id === m.id);
+        wantedItem = (crav && Math.random() < 0.55) ? crav : stockedMerch[Math.floor(Math.random() * stockedMerch.length)];
+        browseTarget = { x: STATIONS.merch.x - 24, y: STATIONS.merch.y + 40 + Math.random() * 110 };
+      } else if (stockedFoods.length > 0 && roll < 0.58) {
+        intent = 'browse_food';
+        const crav = stockedFoods.find(f => state.craving.kind === 'food' && state.craving.id === f.id);
+        wantedItem = (crav && Math.random() < 0.55) ? crav : stockedFoods[Math.floor(Math.random() * stockedFoods.length)];
+        browseTarget = { x: STATIONS.pastry.x + 25 + Math.random() * 110, y: STATIONS.pastry.y + STATIONS.pastry.h + 24 };
+      } else {
+        intent = 'coffee';
+        const cravRec = state.unlockedRecipes.find(id => state.craving.kind === 'drink' && state.craving.id === id);
+        wantedRecipeId = (cravRec && Math.random() < 0.45)
+          ? cravRec
+          : state.unlockedRecipes[Math.floor(Math.random() * state.unlockedRecipes.length)];
+      }
+
+      const c = {
+        id: 'cust_' + Date.now() + '_' + Math.random(),
+        style,
+        x: fromLeft ? -24 : W + 24,
+        y: 13.4 * TILE,
+        tx: DOOR_POS.x,
+        ty: DOOR_POS.y,
+        state: 'entering', // entering | browsing | queue | walking_seat | sitting | leaving
+        intent,            // coffee | browse_food | browse_merch | checkout
+        wantedRecipeId,
+        wantedItem,
+        carriedItem: null,
+        browseTarget,
+        browseTimer: 0,
+        queueIndex: -1,
+        queueJoinedAt: 0,
+        patience: 100,
+        maxPatience: hasUpgrade('decor_plants') ? 125 : 100,
+        seat: null,
+        sitTimer: 0,
+        walkCycle: 0,
+        emote: null,
+        emoteTimer: 0,
+      };
+
+      customers.push(c);
+    }
+
+    function sendCustomerToQueue(c) {
+      c.state = 'queue';
+      c.queueJoinedAt = performance.now();
+      reassignQueueIndices();
+    }
+
+    function serveCoffeeToCustomer(c) {
+      const held = state.player.held;
+      if (!held || held.type !== 'drink') return;
+
+      const wanted = RECIPES.find(r => r.id === c.wantedRecipeId);
+      const served = RECIPES.find(r => r.id === held.recipeId);
+      const exactMatch = held.recipeId === c.wantedRecipeId;
+
+      let base = served.price + (hasUpgrade('brass_machine') ? 2 : 0);
+      let tip = 0;
+      if (exactMatch) {
+        tip = Math.round(base * (held.quality === 'perfect' ? 0.35 : 0.15) * getTipMultiplier());
+        if (state.craving.kind === 'drink' && state.craving.id === served.id) {
+          tip += Math.round(base * 0.4);
+        }
+        if (tip < 1) tip = 1;
+      } else {
+        base = Math.max(4, Math.round(base * 0.75));
+      }
+
+      const earned = base + tip;
+      state.coins += earned;
+      state.dayStats.drinksSold += 1;
+      state.dayStats.revenue += base;
+      state.dayStats.tips += tip;
+      state.totalServed += 1;
+      state.coziness += exactMatch ? 3 : 1;
+      state.player.held = null;
+      state.player.happyTimer = 1.0;
+
+      SoundFX.cash();
+      if (exactMatch && held.quality === 'perfect') SoundFX.meow();
+
+      spawnBurst(c.x, c.y - 20, exactMatch ? '#ffe382' : '#d8c5a8', 12);
+      spawnPopup(c.x, c.y - 36, exactMatch ? `+$${earned} ♥` : `+$${earned} (close!)`, exactMatch ? '#fff29c' : '#f2d9b6');
+
+      c.emote = exactMatch ? '♥' : '☕';
+      c.emoteTimer = 2.0;
+      c.queueIndex = -1;
+
+      // Try to find an open table seat!
+      const seatInfo = findFreeSeat();
+      if (seatInfo && Math.random() < 0.65) {
+        c.seat = seatInfo;
+        c.state = 'walking_seat';
+        c.tx = seatInfo.pos.x;
+        c.ty = seatInfo.pos.y;
+        c.sitTimer = 6.5 + Math.random() * 4;
+      } else {
+        c.state = 'leaving';
+        c.tx = DOOR_POS.x;
+        c.ty = DOOR_POS.y;
+      }
+
+      reassignQueueIndices();
+      updateHUD();
+      saveGame();
+    }
+
+    function checkoutCustomer(c) {
+      const item = c.carriedItem;
+      if (!item) return;
+
+      const isMerch = MERCH_ITEMS.some(m => m.id === item.id);
+      const base = item.sellPrice;
+      let tip = Math.max(1, Math.round(base * 0.14 * getTipMultiplier()));
+      if ((isMerch && state.craving.kind === 'merch' && state.craving.id === item.id) ||
+          (!isMerch && state.craving.kind === 'food' && state.craving.id === item.id)) {
+        tip += Math.round(base * 0.4);
+      }
+
+      const earned = base + tip;
+      state.coins += earned;
+      state.dayStats.revenue += base;
+      state.dayStats.tips += tip;
+      if (isMerch) state.dayStats.merchSold += 1;
+      else state.dayStats.foodSold += 1;
+      state.totalServed += 1;
+      state.coziness += isMerch ? 4 : 2;
+      state.player.happyTimer = 0.8;
+
+      SoundFX.cash();
+      spawnBurst(c.x, c.y - 20, isMerch ? '#9ef0ba' : '#ffd88a', 12);
+      spawnPopup(c.x, c.y - 36, `+$${earned} ${item.icon}`, isMerch ? '#baffcf' : '#fff0a8');
+
+      c.emote = '★';
+      c.emoteTimer = 1.8;
+      c.queueIndex = -1;
+
+      const seatInfo = !isMerch ? findFreeSeat() : null;
+      if (seatInfo && Math.random() < 0.45) {
+        c.seat = seatInfo;
+        c.state = 'walking_seat';
+        c.tx = seatInfo.pos.x;
+        c.ty = seatInfo.pos.y;
+        c.sitTimer = 5.5 + Math.random() * 3.5;
+      } else {
+        c.state = 'leaving';
+        c.tx = DOOR_POS.x;
+        c.ty = DOOR_POS.y;
+      }
+
+      reassignQueueIndices();
+      updateHUD();
+      saveGame();
+    }
+
+    function findFreeSeat() {
+      const tables = getAvailableTables();
+      const taken = new Set(customers.filter(c => c.seat).map(c => c.seat.key));
+      const free = [];
+      tables.forEach(t => {
+        if (!taken.has(t.id + '_L')) free.push({ key: t.id + '_L', table: t, pos: t.seatL });
+        if (!taken.has(t.id + '_R')) free.push({ key: t.id + '_R', table: t, pos: t.seatR });
+      });
+      if (free.length === 0) return null;
+      return free[Math.floor(Math.random() * free.length)];
+    }
+
+    function updateCustomers(dt) {
+      if (state.phase === 'open') {
+        spawnTimer -= dt;
+        if (spawnTimer <= 0) {
+          spawnCustomer();
+          const baseInterval = hasUpgrade('extra_tables') ? 5.6 : 7.2;
+          spawnTimer = Math.max(3.8, baseInterval - state.day * 0.25 + Math.random() * 2.2);
+        }
+      }
+
+      for (let i = customers.length - 1; i >= 0; i--) {
+        const c = customers[i];
+        if (c.emoteTimer > 0) c.emoteTimer -= dt;
+
+        const speed = 78;
+        const dx = c.tx - c.x;
+        const dy = c.ty - c.y;
+        const dist = Math.hypot(dx, dy);
+
+        if (dist > 3) {
+          const step = Math.min(dist, speed * dt);
+          c.x += (dx / dist) * step;
+          c.y += (dy / dist) * step;
+          c.walkCycle += dt * 9;
+        } else {
+          // Arrived at target
+          if (c.state === 'entering') {
+            SoundFX.chime();
+            if (c.intent === 'browse_food' || c.intent === 'browse_merch') {
+              c.state = 'browsing';
+              c.tx = c.browseTarget.x;
+              c.ty = c.browseTarget.y;
+              c.browseTimer = 1.6;
+            } else {
+              sendCustomerToQueue(c);
+            }
+          } else if (c.state === 'browsing') {
+            c.browseTimer -= dt;
+            if (c.browseTimer <= 0) {
+              // Pick up item if still stocked
+              if (c.intent === 'browse_food' && (state.pastryStock[c.wantedItem.id] || 0) > 0) {
+                state.pastryStock[c.wantedItem.id] -= 1;
+                c.carriedItem = c.wantedItem;
+                c.intent = 'checkout';
+                c.emote = c.wantedItem.icon;
+                c.emoteTimer = 1.4;
+                sendCustomerToQueue(c);
+              } else if (c.intent === 'browse_merch' && (state.merchStock[c.wantedItem.id] || 0) > 0) {
+                state.merchStock[c.wantedItem.id] -= 1;
+                c.carriedItem = c.wantedItem;
+                c.intent = 'checkout';
+                c.emote = '✨';
+                c.emoteTimer = 1.4;
+                sendCustomerToQueue(c);
+              } else {
+                // Fallback to ordering a coffee!
+                c.intent = 'coffee';
+                c.wantedRecipeId = state.unlockedRecipes[Math.floor(Math.random() * state.unlockedRecipes.length)];
+                sendCustomerToQueue(c);
+              }
+            }
+          } else if (c.state === 'queue') {
+            // Very gentle patience drain (never harsh—if it runs low, they wait with a sleepy emote, only leaving after a very long wait)
+            const drain = (activeModal === 'brew') ? 0.25 : 1.0;
+            c.patience -= dt * 1.15 * drain;
+            if (c.patience <= 0) {
+              c.emote = '💤';
+              c.emoteTimer = 2;
+              c.state = 'leaving';
+              c.queueIndex = -1;
+              c.tx = DOOR_POS.x;
+              c.ty = DOOR_POS.y;
+              reassignQueueIndices();
+            }
+          } else if (c.state === 'walking_seat') {
+            c.state = 'sitting';
+          } else if (c.state === 'sitting') {
+            c.sitTimer -= dt;
+            if (Math.random() < dt * 0.7) {
+              particles.push({
+                x: c.seat.table.x + (Math.random() - 0.5) * 14,
+                y: c.seat.table.y - 12,
+                vx: (Math.random() - 0.5) * 8,
+                vy: -16,
+                size: 3,
+                color: 'rgba(255,250,240,0.75)',
+                life: 0.9,
+                maxLife: 0.9,
+              });
+            }
+            if (c.sitTimer <= 0) {
+              // Occasionally leave a tidyable dirty cup or crumbs
+              if (state.messes.length < 5 && Math.random() < 0.6) {
+                state.messes.push({
+                  id: 'm_' + Date.now() + Math.random(),
+                  kind: Math.random() < 0.65 ? 'cup' : 'crumbs',
+                  x: c.seat.table.x + (Math.random() - 0.5) * 28,
+                  y: c.seat.table.y + 28,
+                });
+              }
+              c.seat = null;
+              c.state = 'leaving';
+              c.tx = DOOR_POS.x;
+              c.ty = DOOR_POS.y;
+            }
+          } else if (c.state === 'leaving') {
+            if (Math.hypot(c.x - DOOR_POS.x, c.y - DOOR_POS.y) < 10) {
+              c.tx = Math.random() < 0.5 ? -40 : W + 40;
+              c.ty = 13.4 * TILE;
+            } else if (c.x < -25 || c.x > W + 25) {
+              customers.splice(i, 1);
+            }
+          }
+        }
+      }
+
+      // Check closing -> ledger transition
+      if (state.phase === 'closing' && customers.length === 0) {
+        finishDayAndShowLedger();
+      }
+    }
+
+    // =========================================================================
+    // 11. PLAYER MOVEMENT & COLLISION
+    // =========================================================================
+
+    function isBlocked(nx, ny) {
+      const r = 13;
+      // Café walls bounds
+      if (nx - r < TILE * 0.7 || nx + r > W - TILE * 0.7) return true;
+      if (ny - r < TILE * 2.05 || ny + r > 12.0 * TILE) return true;
+
+      // Solid stations
+      for (const st of Object.values(STATIONS)) {
+        if (!st.solid) continue;
+        if (nx + r > st.x && nx - r < st.x + st.w && ny + r > st.y && ny - r < st.y + st.h) {
+          return true;
+        }
+      }
+
+      // Tables
+      for (const t of getAvailableTables()) {
+        if (Math.hypot(nx - t.x, ny - t.y) < t.r + r - 3) return true;
+      }
+
+      return false;
+    }
+
+    function updatePlayer(dt) {
+      const p = state.player;
+      p.tailPhase += dt * 4.5;
+      p.blinkTimer -= dt;
+      if (p.blinkTimer < -0.14) p.blinkTimer = 2.6 + Math.random() * 2.5;
+      if (p.happyTimer > 0) p.happyTimer -= dt;
+      if (p.sweepTimer > 0) p.sweepTimer -= dt;
+
+      let mx = 0, my = 0;
+      if (keys['w'] || keys['arrowup']) my -= 1;
+      if (keys['s'] || keys['arrowdown']) my += 1;
+      if (keys['a'] || keys['arrowleft']) mx -= 1;
+      if (keys['d'] || keys['arrowright']) mx += 1;
+
+      if (mx === 0 && my === 0 && p.walkTarget) {
+        const dx = p.walkTarget.x - p.x;
+        const dy = p.walkTarget.y - p.y;
+        const d = Math.hypot(dx, dy);
+        if (d < 8) {
+          const shouldInteract = p.walkTarget.autoInteract;
+          p.walkTarget = null;
+          if (shouldInteract) performInteract();
+        } else {
+          mx = dx / d;
+          my = dy / d;
+        }
+      }
+
+      const len = Math.hypot(mx, my);
+      if (len > 0.01) {
+        mx /= len;
+        my /= len;
+        const speed = p.held && p.held.type === 'crate' ? 148 : 185;
+        const nx = p.x + mx * speed * dt;
+        const ny = p.y + my * speed * dt;
+
+        let moved = false;
+        if (!isBlocked(nx, p.y)) { p.x = nx; moved = true; }
+        if (!isBlocked(p.x, ny)) { p.y = ny; moved = true; }
+
+        if (!moved && p.walkTarget) p.walkTarget = null;
+
+        if (Math.abs(mx) > Math.abs(my)) {
+          p.dir = mx > 0 ? 'right' : 'left';
+        } else {
+          p.dir = my > 0 ? 'down' : 'up';
+        }
+        p.walkCycle += dt * 11;
+
+        if (Math.random() < dt * 7) {
+          particles.push({
+            x: p.x + (Math.random() - 0.5) * 10,
+            y: p.y + 12,
+            vx: -mx * 10,
+            vy: -6,
+            size: 3,
+            color: 'rgba(240, 224, 198, 0.55)',
+            life: 0.35,
+            maxLife: 0.35,
+          });
+        }
+      } else {
+        p.walkCycle = 0;
+      }
+    }
+
+    // =========================================================================
+    // 12. MODALS: BREW BAR, RECIPE BOOK, CATALOG, LEDGER
+    // =========================================================================
+
+    function closeAllModals(force = false) {
+      const wasSubModal = activeModal === 'recipes' || activeModal === 'catalog';
+      activeModal = null;
+      ['brew-modal', 'recipes-modal', 'catalog-modal', 'ledger-modal', 'splash-modal']
+        .forEach(id => document.getElementById(id).classList.remove('open'));
+      if (!force && wasSubModal && state.phase === 'ledger') {
+        openLedgerModal();
+        return;
+      }
+      updateHUD();
+    }
+
+    function startFromSplash() {
+      SoundFX.meow();
+      CozyMusic.start();
+      closeAllModals();
+      showToast('Carry the pastry crate to the Display Case, then flip OPEN!');
+    }
+
+    // --- BREW BAR ---
+    function openBrewModal() {
+      const front = getFrontQueueCustomer();
+      brewState.steps = [];
+      brewState.pouring = false;
+      brewState.pourPos = 0.2;
+      brewState.pourDir = 1;
+      brewState.targetRecipeId = (front && front.intent === 'coffee') ? front.wantedRecipeId : null;
+
+      activeModal = 'brew';
+      document.getElementById('brew-modal').classList.add('open');
+      renderBrewModal();
+    }
+
+    function addBrewIngredient(ingId) {
+      if (brewState.steps.length >= 4) return;
+      const ing = INGREDIENTS[ingId];
+      if (ing.stockType && state.barStock[ing.stockType] <= 0) {
+        SoundFX.err();
+        showToast(`Out of ${ing.stockType}! Order a Barista Supply Crate in Shop.`);
+        return;
+      }
+      if (ing.stockType) state.barStock[ing.stockType] -= 1;
+      brewState.steps.push(ingId);
+      SoundFX.brewStep();
+
+      // Check if steps match any unlocked recipe
+      const matched = findMatchingRecipe(brewState.steps);
+      if (matched) {
+        // If there's a target recipe and we matched it, OR no longer recipe starts with these steps
+        const longerExists = RECIPES.some(r =>
+          state.unlockedRecipes.includes(r.id) &&
+          r.steps.length > brewState.steps.length &&
+          brewState.steps.every((s, idx) => r.steps[idx] === s)
+        );
+        if ((brewState.targetRecipeId && matched.id === brewState.targetRecipeId) || !longerExists) {
+          brewState.pouring = true;
+        }
+      }
+      renderBrewModal();
+    }
+
+    function findMatchingRecipe(steps) {
+      return RECIPES.find(r =>
+        state.unlockedRecipes.includes(r.id) &&
+        r.steps.length === steps.length &&
+        r.steps.every((s, i) => s === steps[i])
+      ) || null;
+    }
+
+    function finishPour() {
+      const matched = findMatchingRecipe(brewState.steps);
+      if (!matched) return;
+      const sweetWidth = hasUpgrade('brass_machine') ? 0.38 : 0.26;
+      const half = sweetWidth / 2;
+      const isPerfect = Math.abs(brewState.pourPos - 0.5) <= half;
+
+      state.player.held = {
+        type: 'drink',
+        recipeId: matched.id,
+        quality: isPerfect ? 'perfect' : 'good',
+      };
+      state.tutorialFlags.brewedOnce = true;
+
+      if (isPerfect) {
+        SoundFX.pourPerfect();
+        showToast(`✨ Purrfect Pour! Crafted ${matched.name} (+30% tip!)`);
+      } else {
+        SoundFX.pourGood();
+        showToast(`☕ Crafted a cozy ${matched.name}!`);
+      }
+
+      closeAllModals();
+      updateHUD();
+    }
+
+    function renderBrewModal() {
+      // Stock strip
+      const strip = document.getElementById('brew-stock-strip');
+      strip.innerHTML = `
+        <span class="stock-tag ${state.barStock.beans <= 2 ? 'low' : ''}">🫘 Beans: ${state.barStock.beans}</span>
+        <span class="stock-tag ${state.barStock.milk <= 2 ? 'low' : ''}">🥛 Milk: ${state.barStock.milk}</span>
+        <span class="stock-tag ${state.barStock.syrup <= 2 ? 'low' : ''}">🍯 Syrups/Matcha: ${state.barStock.syrup}</span>
+      `;
+
+      // Order ticket
+      const ticket = document.getElementById('brew-order-ticket');
+      const targetRec = RECIPES.find(r => r.id === brewState.targetRecipeId);
+      if (targetRec) {
+        const chips = targetRec.steps.map((sId, idx) => {
+          const done = brewState.steps[idx] === sId;
+          return `<span class="step-chip ${done ? 'done' : ''}">${idx + 1}. ${INGREDIENTS[sId].icon} ${INGREDIENTS[sId].name}</span>`;
+        }).join('');
+        ticket.innerHTML = `
+          <strong>Customer Order: ${targetRec.icon} ${targetRec.name} ($${targetRec.price})</strong>
+          <div class="step-chips">${chips}</div>
+        `;
+      } else {
+        ticket.innerHTML = `
+          <strong>Open Practice Bar</strong>
+          <span>Craft any unlocked drink (${state.unlockedRecipes.map(id => RECIPES.find(r => r.id === id).name).join(', ')}).</span>
+        `;
+      }
+
+      // Cup layers
+      const layersEl = document.getElementById('brew-cup-layers');
+      layersEl.innerHTML = brewState.steps.map(sId => {
+        const h = Math.floor(82 / Math.max(2, brewState.steps.length));
+        return `<div class="cup-layer" style="height:${h}px;background:${INGREDIENTS[sId].color};"></div>`;
+      }).join('');
+
+      // Match status & pour bar
+      const matched = findMatchingRecipe(brewState.steps);
+      const statusEl = document.getElementById('brew-match-status');
+      const pourWrap = document.getElementById('pour-meter-wrap');
+      if (matched) {
+        statusEl.textContent = `Ready to pour: ${matched.icon} ${matched.name}!`;
+        brewState.pouring = true;
+        pourWrap.style.display = 'flex';
+        const sw = hasUpgrade('brass_machine') ? 38 : 26;
+        const spot = document.getElementById('pour-sweetspot');
+        spot.style.left = `${50 - sw / 2}%`;
+        spot.style.width = `${sw}%`;
+      } else {
+        pourWrap.style.display = 'none';
+        if (brewState.steps.length === 0) {
+          statusEl.textContent = 'Add ingredients to start brewing...';
+        } else if (brewState.steps.length >= 4) {
+          statusEl.textContent = 'Hmm, no recipe matches—hit Reset Cup!';
+        } else {
+          statusEl.textContent = `Cup: ${brewState.steps.map(s => INGREDIENTS[s].name).join(' + ')}`;
+        }
+      }
+
+      // Ingredient buttons
+      const grid = document.getElementById('brew-ing-grid');
+      grid.innerHTML = Object.values(INGREDIENTS).map(ing => {
+        const out = ing.stockType && state.barStock[ing.stockType] <= 0;
+        const disabled = out || brewState.steps.length >= 4;
+        return `
+          <button class="ing-btn" data-ing="${ing.id}" ${disabled ? 'disabled' : ''}>
+            <span class="ing-dot" style="background:${ing.color};"></span>
+            <span>${ing.icon} ${ing.name} <small style="opacity:0.65;">[${ing.key}]</small></span>
+          </button>
+        `;
+      }).join('');
+
+      grid.querySelectorAll('.ing-btn').forEach(btn => {
+        btn.addEventListener('click', () => addBrewIngredient(btn.dataset.ing));
+      });
+    }
+
+    // --- RECIPE BOOK ---
+    function openRecipesModal() {
+      activeModal = 'recipes';
+      document.getElementById('recipes-modal').classList.add('open');
+      renderRecipesModal();
+    }
+
+    function renderRecipesModal() {
+      const grid = document.getElementById('recipes-grid');
+      grid.innerHTML = RECIPES.map(r => {
+        const unlocked = state.unlockedRecipes.includes(r.id);
+        const stepsTxt = r.steps.map(s => `${INGREDIENTS[s].icon} ${INGREDIENTS[s].name}`).join(' → ');
+        const canAfford = state.coins >= r.unlockCost;
+        return `
+          <div class="shop-card ${unlocked ? 'owned' : ''}">
+            <div class="shop-card-top">
+              <div class="item-icon">${r.icon}</div>
+              <div>
+                <h3>${r.name}</h3>
+                <p>${r.desc}</p>
+              </div>
+            </div>
+            <div style="font-size:12px;background:#f5e8d4;padding:5px 7px;border-radius:8px;color:#4f3524;">
+              ${stepsTxt}
+            </div>
+            <div class="shop-meta">
+              <span>Sells: $${r.price}</span>
+              ${unlocked
+                ? `<span style="color:#366a3d;">✓ Learned</span>`
+                : `<button class="btn btn-warm" data-learn="${r.id}" ${canAfford ? '' : 'disabled'}>Learn ($${r.unlockCost})</button>`
+              }
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      grid.querySelectorAll('[data-learn]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const r = RECIPES.find(x => x.id === btn.dataset.learn);
+          if (!r || state.coins < r.unlockCost) return;
+          state.coins -= r.unlockCost;
+          state.unlockedRecipes.push(r.id);
+          state.coziness += 6;
+          SoundFX.unlock();
+          showToast(`📖 Learned ${r.name}! Customers can now order it.`);
+          updateHUD();
+          renderRecipesModal();
+          saveGame();
+        });
+      });
+    }
+
+    // --- CATALOG (SUPPLIES & UPGRADES) ---
+    function openCatalogModal(tab = 'supplies') {
+      catalogTab = tab;
+      activeModal = 'catalog';
+      document.getElementById('catalog-modal').classList.add('open');
+      renderCatalogModal();
+    }
+
+    function orderCrate(crateSpec) {
+      if (state.coins < crateSpec.cost) {
+        SoundFX.err();
+        return;
+      }
+      if (state.crates.length >= 6) {
+        SoundFX.err();
+        showToast('Delivery mat is full! Unpack a crate first.');
+        return;
+      }
+      state.coins -= crateSpec.cost;
+      const idx = state.crates.length;
+      const colOffset = (idx % 3) * 34;
+      const rowOffset = Math.floor(idx / 3) * 32;
+      state.crates.push({
+        id: 'crate_' + Date.now() + '_' + Math.random(),
+        kind: crateSpec.kind,
+        itemId: crateSpec.itemId || null,
+        qty: crateSpec.qty || 0,
+        beans: crateSpec.beans || 0,
+        milk: crateSpec.milk || 0,
+        syrup: crateSpec.syrup || 0,
+        label: crateSpec.label,
+        icon: crateSpec.icon,
+        x: 1.5 * TILE + colOffset,
+        y: 2.6 * TILE + rowOffset,
+      });
+      SoundFX.pickup();
+      showToast(`📦 Delivered ${crateSpec.label} to the back door mat!`);
+      updateHUD();
+      renderCatalogModal();
+      saveGame();
+    }
+
+    function renderCatalogModal() {
+      document.querySelectorAll('#catalog-tabs .tab-btn').forEach(b => {
+        b.classList.toggle('active', b.dataset.tab === catalogTab);
+      });
+
+      const content = document.getElementById('catalog-content');
+
+      if (catalogTab === 'supplies') {
+        const barCrate = {
+          kind: 'bar', label: 'Barista Crate (Beans+Milk+Syrup)', icon: '☕',
+          cost: 16, beans: 10, milk: 10, syrup: 8,
+        };
+
+        let html = `
+          <div class="stock-strip" style="margin-bottom:10px;">
+            <span class="stock-tag">🪙 Coins: $${state.coins}</span>
+            <span class="stock-tag">🫘 Beans: ${state.barStock.beans}</span>
+            <span class="stock-tag">🥛 Milk: ${state.barStock.milk}</span>
+            <span class="stock-tag">🍯 Syrups: ${state.barStock.syrup}</span>
+          </div>
+          <div style="font-size:13px;font-weight:800;color:#543624;margin-bottom:6px;">☕ Espresso Bar & Bakery Crates</div>
+          <div class="item-grid">
+            <div class="shop-card">
+              <div class="shop-card-top">
+                <div class="item-icon">☕</div>
+                <div>
+                  <h3>Barista Supply Crate</h3>
+                  <p>+10 Beans, +10 Milk, +8 Syrups. Carry to the Brew Bar.</p>
+                </div>
+              </div>
+              <div class="shop-meta">
+                <span>Delivery Mat</span>
+                <button class="btn btn-primary" id="order-bar-crate" ${state.coins >= barCrate.cost ? '' : 'disabled'}>Order ($${barCrate.cost})</button>
+              </div>
+            </div>
+        `;
+
+        FOOD_ITEMS.forEach(f => {
+          const locked = f.tier === 2 && !hasUpgrade('bakery_tier2');
+          const stock = state.pastryStock[f.id] || 0;
+          html += `
+            <div class="shop-card ${locked ? 'locked' : ''}">
+              <div class="shop-card-top">
+                <div class="item-icon">${f.icon}</div>
+                <div>
+                  <h3>${f.name} (×${f.qty})</h3>
+                  <p>${locked ? 'Unlock "Artisan Bakery Menu" in Upgrades!' : f.desc}</p>
+                </div>
+              </div>
+              <div class="shop-meta">
+                <span>Stock: ${stock} • $${f.sellPrice} ea</span>
+                ${locked
+                  ? `<span style="color:#8c6348;">🔒 Locked</span>`
+                  : `<button class="btn btn-primary" data-order-food="${f.id}" ${state.coins >= f.crateCost ? '' : 'disabled'}>Order ($${f.crateCost})</button>`
+                }
+              </div>
+            </div>
+          `;
+        });
+        html += `</div>`;
+
+        // Merchandise Section
+        html += `<div style="font-size:13px;font-weight:800;color:#543624;margin:12px 0 6px;">🛍️ Café Merchandise Crates</div>`;
+        if (!hasUpgrade('merch_corner')) {
+          html += `
+            <div class="shop-card locked" style="flex-direction:row;align-items:center;">
+              <div>
+                <h3>🛍️ Merchandise Boutique Corner Locked</h3>
+                <p>Unlock the <strong>Merchandise Corner ($90)</strong> in the Upgrades tab to stock House Roast Beans, Calico Mugs, Canvas Totes, and Barista Cat Pins!</p>
+              </div>
+              <button class="btn btn-warm" id="jump-to-upgrades">View Upgrades</button>
+            </div>
+          `;
+        } else {
+          html += `<div class="item-grid">`;
+          MERCH_ITEMS.forEach(m => {
+            const stock = state.merchStock[m.id] || 0;
+            html += `
+              <div class="shop-card">
+                <div class="shop-card-top">
+                  <div class="item-icon">${m.icon}</div>
+                  <div>
+                    <h3>${m.name} (×${m.qty})</h3>
+                    <p>${m.desc}</p>
+                  </div>
+                </div>
+                <div class="shop-meta">
+                  <span>Stock: ${stock} • $${m.sellPrice} ea</span>
+                  <button class="btn btn-primary" data-order-merch="${m.id}" ${state.coins >= m.crateCost ? '' : 'disabled'}>Order ($${m.crateCost})</button>
+                </div>
+              </div>
+            `;
+          });
+          html += `</div>`;
+        }
+
+        content.innerHTML = html;
+
+        const barBtn = document.getElementById('order-bar-crate');
+        if (barBtn) barBtn.addEventListener('click', () => orderCrate(barCrate));
+        const jumpBtn = document.getElementById('jump-to-upgrades');
+        if (jumpBtn) jumpBtn.addEventListener('click', () => { catalogTab = 'upgrades'; renderCatalogModal(); });
+
+        content.querySelectorAll('[data-order-food]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const f = FOOD_ITEMS.find(x => x.id === btn.dataset.orderFood);
+            if (f) orderCrate({ kind: 'food', itemId: f.id, qty: f.qty, cost: f.crateCost, label: `${f.name} (×${f.qty})`, icon: f.icon });
+          });
+        });
+
+        content.querySelectorAll('[data-order-merch]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const m = MERCH_ITEMS.find(x => x.id === btn.dataset.orderMerch);
+            if (m) orderCrate({ kind: 'merch', itemId: m.id, qty: m.qty, cost: m.crateCost, label: `${m.name} (×${m.qty})`, icon: m.icon });
+          });
+        });
+
+      } else if (catalogTab === 'upgrades') {
+        let html = `
+          <div style="font-size:13px;color:#5d402f;margin-bottom:8px;">
+            Invest your profits into décor, faster equipment, bakery treats, and your <strong>Merchandise Corner</strong> expansion! (Coins: <strong>$${state.coins}</strong>)
+          </div>
+          <div class="item-grid">
+        `;
+        UPGRADES.forEach(u => {
+          const owned = hasUpgrade(u.id);
+          html += `
+            <div class="shop-card ${owned ? 'owned' : ''}">
+              <div class="shop-card-top">
+                <div class="item-icon">${u.icon}</div>
+                <div>
+                  <h3>${u.name}</h3>
+                  <p>${u.desc}</p>
+                </div>
+              </div>
+              <div class="shop-meta">
+                <span>${owned ? 'Installed in Café' : 'Permanent'}</span>
+                ${owned
+                  ? `<span style="color:#366a3d;">✓ Owned</span>`
+                  : `<button class="btn btn-warm" data-buy-upg="${u.id}" ${state.coins >= u.cost ? '' : 'disabled'}>Buy ($${u.cost})</button>`
+                }
+              </div>
+            </div>
+          `;
+        });
+        html += `</div>`;
+        content.innerHTML = html;
+
+        content.querySelectorAll('[data-buy-upg]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const u = UPGRADES.find(x => x.id === btn.dataset.buyUpg);
+            if (!u || state.coins < u.cost || hasUpgrade(u.id)) return;
+            state.coins -= u.cost;
+            state.upgrades[u.id] = true;
+            state.coziness += 12;
+            SoundFX.unlock();
+            showToast(`✨ Installed ${u.name}!`);
+            updateHUD();
+            renderCatalogModal();
+            saveGame();
+          });
+        });
+
+      } else {
+        content.innerHTML = `
+          <div class="shop-card">
+            <h3>🐾 Controls & Cozy Tips</h3>
+            <p>
+              <strong>Move:</strong> WASD / Arrow Keys, or Click anywhere on the café floor/station.<br/>
+              <strong>Interact:</strong> E or Space to pick up crates, stock cases, brew coffee, ring up guests, sweep crumbs, or flip the Open sign.<br/>
+              <strong>Shortcuts:</strong> R (Recipe Book), Tab (Laptop Shop), M (Meow!).<br/>
+              <strong>Auto-Save:</strong> Your café automatically saves to browser storage.
+            </p>
+            <div style="display:flex;gap:8px;margin-top:6px;">
+              <button class="btn btn-danger" id="btn-reset-save">🗑️ Reset Café Save</button>
+            </div>
+          </div>
+        `;
+        document.getElementById('btn-reset-save').addEventListener('click', () => {
+          if (confirm('Start a brand new café from Day 1?')) resetGame();
+        });
+      }
+    }
+
+    // --- END OF DAY LEDGER ---
+    function openLedgerModal() {
+      activeModal = 'ledger';
+      const s = state.dayStats;
+      const totalEarned = s.revenue + s.tips + s.tidyBonus;
+      document.getElementById('ledger-title').textContent = `🌙 End of Day ${state.day} Ledger`;
+      document.getElementById('ledger-rows').innerHTML = `
+        <div class="ledger-row"><span>☕ Coffee Drinks Served</span><strong>${s.drinksSold}</strong></div>
+        <div class="ledger-row"><span>🥐 Pastries Sold</span><strong>${s.foodSold}</strong></div>
+        <div class="ledger-row"><span>🛍️ Merch Sold</span><strong>${s.merchSold}</strong></div>
+        <div class="ledger-row"><span>💵 Sales Revenue</span><strong>+$${s.revenue}</strong></div>
+        <div class="ledger-row"><span>💛 Cozy Tips</span><strong>+$${s.tips}</strong></div>
+        <div class="ledger-row"><span>🧹 Tidy Café Bonus</span><strong>+$${s.tidyBonus}</strong></div>
+        <div class="ledger-row total"><span>Total Day Earnings</span><span>+$${totalEarned}</span></div>
+        <div class="ledger-row" style="font-size:13px;color:#6e4f3a;margin-top:2px;">
+          <span>Café Rating: ★ ${getStarRating().toFixed(1)} / 5.0</span>
+          <span>Wallet: 🪙 $${state.coins}</span>
+        </div>
+      `;
+      document.getElementById('ledger-modal').classList.add('open');
+    }
+
+    // =========================================================================
+    // 13. HUD UPDATES
+    // =========================================================================
+
+    function updateHUD() {
+      document.getElementById('hud-day').textContent = `Day ${state.day}`;
+      document.getElementById('hud-coins').textContent = `🪙 $${state.coins}`;
+      document.getElementById('hud-stars').textContent = `★ ${getStarRating().toFixed(1)}`;
+
+      const phaseEl = document.getElementById('hud-phase');
+      const openBtn = document.getElementById('btn-open-toggle');
+      if (state.phase === 'prep') {
+        phaseEl.className = 'hud-pill phase-prep';
+        phaseEl.textContent = `Morning Prep • 8:00 AM`;
+        openBtn.textContent = '🚪 Open Café';
+        openBtn.className = 'btn btn-primary';
+        openBtn.disabled = false;
+      } else if (state.phase === 'open') {
+        phaseEl.className = 'hud-pill phase-open';
+        phaseEl.textContent = `OPEN • ${formatClock()}`;
+        openBtn.textContent = '🌙 Close Early';
+        openBtn.className = 'btn btn-warm';
+        openBtn.disabled = false;
+      } else {
+        phaseEl.className = 'hud-pill';
+        phaseEl.textContent = `Closing Up • ${formatClock()}`;
+        openBtn.textContent = 'Closing...';
+        openBtn.disabled = true;
+      }
+
+      const heldEl = document.getElementById('hud-held');
+      if (!state.player.held) {
+        heldEl.textContent = '🐾 Paws: Empty';
+      } else if (state.player.held.type === 'crate') {
+        heldEl.textContent = `📦 ${state.player.held.crate.label}`;
+      } else if (state.player.held.type === 'drink') {
+        const r = RECIPES.find(x => x.id === state.player.held.recipeId);
+        heldEl.textContent = `${r.icon} ${r.name}`;
+      }
+
+      document.getElementById('craving-banner').textContent =
+        `✨ Today's Cozy Craving: ${state.craving.name} (+40% tips)`;
+
+      // Checklist (helpful in prep or Day 1)
+      const clCard = document.getElementById('checklist-card');
+      const clItems = document.getElementById('checklist-items');
+      if (state.phase === 'prep') {
+        clCard.style.display = 'block';
+        const hasCrates = state.crates.length > 0;
+        const hasMess = state.messes.length > 0;
+        const totalFood = Object.values(state.pastryStock).reduce((a, b) => a + b, 0);
+        const items = [
+          { done: !hasCrates && state.tutorialFlags.stockedOnce, text: hasCrates ? `Unpack ${state.crates.length} crate(s) at delivery mat` : 'All delivery crates unpacked!' },
+          { done: !hasMess, text: hasMess ? `Tidy ${state.messes.length} mess(es) on floor` : 'Café sparkling clean!' },
+          { done: totalFood > 0, text: totalFood > 0 ? `Pastry case stocked (${totalFood})` : 'Order pastries in Shop (Tab)' },
+          { done: false, text: 'Flip OPEN sign at the door!' },
+        ];
+        clItems.innerHTML = items.map(it => `<li class="${it.done ? 'done' : ''}">${it.done ? '✓' : '•'} ${it.text}</li>`).join('');
+      } else if (state.day === 1 && !state.tutorialFlags.brewedOnce) {
+        clCard.style.display = 'block';
+        clItems.innerHTML = `
+          <li>• Walk to Espresso Bar & press <strong>E</strong> to brew coffee</li>
+          <li>• Ring up pastry guests at the Register</li>
+          <li>• Earn coins to learn recipes & unlock Merch!</li>
+        `;
+      } else {
+        clCard.style.display = 'none';
+      }
+    }
+
+    // =========================================================================
+    // 14. PROCEDURAL PIXEL-ART RENDERER
+    // =========================================================================
+
+    function drawRoundedRect(x, y, w, h, r, fill, stroke = null, lw = 2) {
+      ctx.beginPath();
+      ctx.roundRect(x, y, w, h, r);
+      if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+      if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = lw; ctx.stroke(); }
+    }
+
+    function drawFloorAndWalls() {
+      // Cozy wooden plank floor (rows 2..12)
+      for (let r = 2; r < 12; r++) {
+        for (let c = 0; c < COLS; c++) {
+          const even = (r + c) % 2 === 0;
+          ctx.fillStyle = even ? '#d9b084' : '#d2a679';
+          ctx.fillRect(c * TILE, r * TILE, TILE, TILE);
+          ctx.fillStyle = 'rgba(104, 66, 39, 0.14)';
+          ctx.fillRect(c * TILE, r * TILE + TILE - 2, TILE, 2);
+          ctx.fillRect(c * TILE + ((r % 2) * 20), r * TILE, 2, TILE);
+        }
+      }
+
+      // Cozy back tile zone behind counter
+      for (let r = 2; r < 5; r++) {
+        for (let c = 4; c < 14; c++) {
+          ctx.fillStyle = (r + c) % 2 === 0 ? '#e8d7be' : '#dec8a8';
+          ctx.fillRect(c * TILE, r * TILE, TILE, TILE);
+        }
+      }
+
+      // Woven Calico Rug (if upgraded)
+      if (hasUpgrade('decor_plants')) {
+        drawRoundedRect(6.8 * TILE, 6.9 * TILE, 5.2 * TILE, 3.0 * TILE, 14, '#c77c4e', '#7c4829', 3);
+        drawRoundedRect(7.1 * TILE, 7.2 * TILE, 4.6 * TILE, 2.4 * TILE, 10, '#f3dfbe', '#d99852', 2);
+        // Subtle paw pattern in center of rug
+        ctx.fillStyle = 'rgba(138, 86, 52, 0.25)';
+        ctx.beginPath(); ctx.arc(9.4 * TILE, 8.5 * TILE, 10, 0, Math.PI * 2); ctx.fill();
+        [-11, 0, 11].forEach((ox, i) => {
+          ctx.beginPath(); ctx.arc(9.4 * TILE + ox, 8.5 * TILE - 13 - (i === 1 ? 3 : 0), 4, 0, Math.PI * 2); ctx.fill();
+        });
+      }
+
+      // Top Back Wall (rows 0..2)
+      ctx.fillStyle = '#f2e1c4';
+      ctx.fillRect(0, 0, W, 2 * TILE);
+      // Lower wood wainscoting
+      ctx.fillStyle = '#8d5e41';
+      ctx.fillRect(0, 1.35 * TILE, W, 0.65 * TILE);
+      ctx.fillStyle = '#6c442d';
+      ctx.fillRect(0, 1.3 * TILE, W, 4);
+      ctx.fillRect(0, 2 * TILE - 4, W, 4);
+
+      // Side walls
+      ctx.fillStyle = '#6c442d';
+      ctx.fillRect(0, 0, 16, 12.2 * TILE);
+      ctx.fillRect(W - 16, 0, 16, 12.2 * TILE);
+
+      // Back Delivery Door (top-left)
+      drawRoundedRect(1.3 * TILE, 0.25 * TILE, 1.8 * TILE, 1.7 * TILE, 5, '#6b4733', '#432a1d', 3);
+      ctx.fillStyle = '#845b42';
+      ctx.fillRect(1.5 * TILE, 0.45 * TILE, 1.4 * TILE, 0.55 * TILE);
+      ctx.fillStyle = '#e7c170';
+      ctx.beginPath(); ctx.arc(2.85 * TILE, 1.2 * TILE, 3.5, 0, Math.PI * 2); ctx.fill();
+
+      // Delivery Mat
+      drawRoundedRect(STATIONS.delivery.x, STATIONS.delivery.y, STATIONS.delivery.w, STATIONS.delivery.h, 8, '#a47855', '#6e4c34', 2);
+      ctx.fillStyle = '#f3dfc3';
+      ctx.font = 'bold 11px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('DELIVERY MAT', STATIONS.delivery.x + STATIONS.delivery.w / 2, STATIONS.delivery.y + STATIONS.delivery.h - 6);
+
+      // Chalkboard Menu on back wall
+      drawRoundedRect(7.5 * TILE, 0.22 * TILE, 4.4 * TILE, 1.05 * TILE, 6, '#2f3d34', '#7a5238', 3);
+      ctx.fillStyle = '#f4ecd8';
+      ctx.font = 'bold 12px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('☕ CALICO CUP CAFÉ', 9.7 * TILE, 0.68 * TILE);
+      ctx.fillStyle = '#f0c97e';
+      ctx.font = '11px sans-serif';
+      ctx.fillText(`Recipes: ${state.unlockedRecipes.length}/${RECIPES.length}  •  Day ${state.day}`, 9.7 * TILE, 1.05 * TILE);
+
+      // Framed Calico Portrait on wall
+      drawRoundedRect(13.0 * TILE, 0.28 * TILE, 1.2 * TILE, 0.95 * TILE, 4, '#fff6e3', '#8b5c3c', 3);
+      ctx.fillStyle = '#e3873b';
+      ctx.beginPath(); ctx.arc(13.6 * TILE, 0.78 * TILE, 10, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#473025';
+      ctx.beginPath(); ctx.arc(13.78 * TILE, 0.7 * TILE, 5, 0, Math.PI * 2); ctx.fill();
+
+      // Big Sunny Café Windows on right back wall
+      const skyColor = getSkyColor();
+      [15.4, 18.6].forEach(wx => {
+        drawRoundedRect(wx * TILE, 0.2 * TILE, 2.5 * TILE, 1.05 * TILE, 6, skyColor, '#6e4830', 3);
+        ctx.strokeStyle = '#6e4830';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo((wx + 1.25) * TILE, 0.2 * TILE);
+        ctx.lineTo((wx + 1.25) * TILE, 1.25 * TILE);
+        ctx.stroke();
+      });
+
+      // Bottom Storefront Wall & Sidewalk (rows 12..15)
+      ctx.fillStyle = '#795138';
+      ctx.fillRect(0, 12.0 * TILE, W, 0.45 * TILE);
+      // Glass windows left & right of entrance
+      ctx.fillStyle = 'rgba(182, 224, 232, 0.65)';
+      ctx.fillRect(1.5 * TILE, 12.05 * TILE, 5.5 * TILE, 0.35 * TILE);
+      ctx.fillRect(13.0 * TILE, 12.05 * TILE, 9.2 * TILE, 0.35 * TILE);
+
+      // Doorway opening
+      ctx.fillStyle = '#c89b6e';
+      ctx.fillRect(9.2 * TILE, 11.95 * TILE, 2.6 * TILE, 0.6 * TILE);
+      // Welcome mat
+      drawRoundedRect(9.5 * TILE, 11.75 * TILE, 2.0 * TILE, 0.55 * TILE, 4, '#9b6442', '#5f3b24', 2);
+
+      // Cobblestone Sidewalk (rows 12.45..15)
+      ctx.fillStyle = '#b9afa2';
+      ctx.fillRect(0, 12.45 * TILE, W, 2.55 * TILE);
+      for (let r = 12.6; r < 14.9; r += 0.6) {
+        for (let c = 0; c < COLS; c += 1.2) {
+          drawRoundedRect(c * TILE + ((Math.floor(r * 2) % 2) * 16), r * TILE, 42, 19, 4, '#c7bdb0', '#9f9486', 1);
+        }
+      }
+
+      // Potted Monstera Plants (if upgraded)
+      if (hasUpgrade('decor_plants')) {
+        drawPlant(1.1 * TILE, 10.7 * TILE);
+        drawPlant(19.0 * TILE, 2.5 * TILE);
+        drawPlant(22.1 * TILE, 10.7 * TILE);
+      }
+    }
+
+    function drawPlant(x, y) {
+      drawRoundedRect(x - 12, y + 4, 24, 18, 4, '#c26b42', '#7d3f22', 2);
+      ctx.fillStyle = '#4c804e';
+      [[-10, -4], [10, -4], [0, -12], [-6, -10], [6, -10]].forEach(([ox, oy]) => {
+        ctx.beginPath(); ctx.ellipse(x + ox, y + oy, 9, 6, ox * 0.08, 0, Math.PI * 2); ctx.fill();
+      });
+      ctx.fillStyle = '#6da66c';
+      ctx.beginPath(); ctx.ellipse(x, y - 8, 7, 5, 0, 0, Math.PI * 2); ctx.fill();
+    }
+
+    function drawStations(t) {
+      // --- Laptop Desk ---
+      const lap = STATIONS.laptop;
+      drawRoundedRect(lap.x, lap.y, lap.w, lap.h, 6, '#9c6b47', '#5a3a24', 2);
+      // Laptop screen
+      drawRoundedRect(lap.x + 18, lap.y + 7, 34, 22, 3, '#4c6578', '#2a3742', 2);
+      ctx.fillStyle = '#9be3c4';
+      ctx.fillRect(lap.x + 22, lap.y + 11, 26, 12);
+
+      // --- Compost Bin ---
+      const tr = STATIONS.trash;
+      drawRoundedRect(tr.x, tr.y + 4, tr.w - 4, tr.h - 4, 6, '#658068', '#3c513e', 2);
+      ctx.fillStyle = '#4a634d';
+      ctx.fillRect(tr.x + 6, tr.y + 10, tr.w - 16, 6);
+
+      // --- Brew Bar & Counter ---
+      const bb = STATIONS.brewBar;
+      const reg = STATIONS.register;
+      // Continuous wooden counter top
+      drawRoundedRect(bb.x, bb.y, bb.w + reg.w, bb.h, 8, '#8d5b3c', '#523220', 3);
+      ctx.fillStyle = '#b9865c';
+      ctx.fillRect(bb.x + 4, bb.y + 4, bb.w + reg.w - 8, bb.h - 14);
+
+      // Espresso Machine on Brew Bar
+      const machineColor = hasUpgrade('brass_machine') ? '#d8a64b' : '#b7bec4';
+      const machineDark = hasUpgrade('brass_machine') ? '#875c18' : '#646e75';
+      drawRoundedRect(bb.x + 18, bb.y - 10, 68, 38, 6, machineColor, machineDark, 2);
+      ctx.fillStyle = '#3d2a22';
+      ctx.fillRect(bb.x + 26, bb.y + 12, 52, 12);
+      // Coffee beans hopper
+      drawRoundedRect(bb.x + 96, bb.y - 4, 24, 28, 5, '#6a442d', '#3f2517', 2);
+      // Milk pitcher & syrup bottles
+      drawRoundedRect(bb.x + 128, bb.y + 4, 16, 22, 4, '#eef4f7', '#7f8c94', 1.5);
+      // Subtle steam from espresso machine
+      ctx.fillStyle = 'rgba(255, 250, 242, 0.55)';
+      const stY = (t * 18) % 14;
+      ctx.beginPath(); ctx.arc(bb.x + 52, bb.y - 12 - stY, 4, 0, Math.PI * 2); ctx.fill();
+
+      // Highlight Brew Bar if holding Barista Crate
+      if (state.player.held && state.player.held.type === 'crate' && state.player.held.crate.kind === 'bar') {
+        drawPulseOutline(bb.x - 3, bb.y - 3, bb.w + 6, bb.h + 6, '#ffe57f', t);
+      }
+
+      // --- Cash Register on Service Counter ---
+      drawRoundedRect(reg.x + 88, reg.y - 6, 44, 34, 5, '#d5a858', '#7c5821', 2);
+      ctx.fillStyle = '#2c4d3a';
+      ctx.fillRect(reg.x + 95, reg.y, 30, 11);
+      ctx.fillStyle = '#9cf5b2';
+      ctx.font = 'bold 9px monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText('$$$', reg.x + 110, reg.y + 9);
+      // Wooden serving tray
+      drawRoundedRect(reg.x + 20, reg.y + 6, 52, 26, 5, '#e8cfa9', '#997049', 2);
+
+      // --- Pastry Display Case ---
+      const ps = STATIONS.pastry;
+      drawRoundedRect(ps.x, ps.y, ps.w, ps.h, 8, '#8d5b3c', '#523220', 3);
+      drawRoundedRect(ps.x + 6, ps.y + 4, ps.w - 12, ps.h - 14, 6, 'rgba(220, 245, 252, 0.72)', '#9ec2cc', 2);
+
+      // Draw individual stocked pastries inside glass!
+      FOOD_ITEMS.forEach((f, idx) => {
+        const count = state.pastryStock[f.id] || 0;
+        const sx = ps.x + 24 + idx * 36;
+        const sy = ps.y + 18;
+        // Little tray
+        ctx.fillStyle = '#f8ecd6';
+        ctx.fillRect(sx - 13, sy - 6, 26, 16);
+        for (let k = 0; k < Math.min(4, count); k++) {
+          ctx.fillStyle = f.color;
+          ctx.beginPath();
+          ctx.arc(sx - 6 + (k % 2) * 11, sy + (k > 1 ? 4 : -1), 5, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        if (count > 0) {
+          ctx.fillStyle = '#4b301f';
+          ctx.font = 'bold 10px sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText(String(count), sx, ps.y + ps.h - 2);
+        }
+      });
+
+      if (state.player.held && state.player.held.type === 'crate' && state.player.held.crate.kind === 'food') {
+        drawPulseOutline(ps.x - 3, ps.y - 3, ps.w + 6, ps.h + 6, '#ffe57f', t);
+      }
+
+      // --- Merchandise Corner ---
+      const mc = STATIONS.merch;
+      if (!hasUpgrade('merch_corner')) {
+        // Dusty locked corner with blueprint sign
+        drawRoundedRect(mc.x, mc.y, mc.w, mc.h, 10, 'rgba(130, 102, 78, 0.35)', '#8d6b50', 2);
+        ctx.fillStyle = '#5c402c';
+        ctx.font = 'bold 11px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('MERCH', mc.x + mc.w / 2, mc.y + mc.h / 2 - 8);
+        ctx.fillText('CORNER', mc.x + mc.w / 2, mc.y + mc.h / 2 + 7);
+        ctx.font = '10px sans-serif';
+        ctx.fillText('Unlock $90', mc.x + mc.w / 2, mc.y + mc.h / 2 + 24);
+      } else {
+        // Warm oak boutique shelving!
+        drawRoundedRect(mc.x, mc.y, mc.w, mc.h, 10, '#8d5b3c', '#4e301d', 3);
+        ctx.fillStyle = '#b9885f';
+        ctx.fillRect(mc.x + 8, mc.y + 8, mc.w - 16, mc.h - 16);
+
+        MERCH_ITEMS.forEach((m, idx) => {
+          const count = state.merchStock[m.id] || 0;
+          const sy = mc.y + 28 + idx * 45;
+          // Shelf plank
+          ctx.fillStyle = '#6c4228';
+          ctx.fillRect(mc.x + 10, sy + 14, mc.w - 20, 5);
+          for (let k = 0; k < Math.min(3, count); k++) {
+            drawRoundedRect(mc.x + 16 + k * 21, sy - 6, 16, 18, 4, m.color, '#462c1d', 1.5);
+          }
+          if (count > 0) {
+            ctx.fillStyle = '#fff5e0';
+            ctx.font = 'bold 10px sans-serif';
+            ctx.textAlign = 'right';
+            ctx.fillText(`×${count}`, mc.x + mc.w - 12, sy + 11);
+          }
+        });
+
+        if (state.player.held && state.player.held.type === 'crate' && state.player.held.crate.kind === 'merch') {
+          drawPulseOutline(mc.x - 3, mc.y - 3, mc.w + 6, mc.h + 6, '#8effb3', t);
+        }
+      }
+
+      // --- Open / Closed Sign beside front door ---
+      const ds = STATIONS.doorSign;
+      const isOpen = state.phase === 'open';
+      drawRoundedRect(ds.x, ds.y + 4, ds.w, 28, 6, isOpen ? '#5e8b6a' : '#a85245', '#3d2417', 2);
+      ctx.fillStyle = '#fff9ee';
+      ctx.font = 'bold 11px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(isOpen ? 'OPEN' : 'CLOSED', ds.x + ds.w / 2, ds.y + 22);
+      if (state.phase === 'prep') {
+        drawPulseOutline(ds.x - 2, ds.y + 2, ds.w + 4, 32, '#a7f0a3', t);
+      }
+
+      // --- Cozy Round Tables ---
+      getAvailableTables().forEach(tb => {
+        // Chairs
+        [tb.seatL, tb.seatR].forEach(s => {
+          drawRoundedRect(s.x - 11, s.y - 11, 22, 22, 6, '#9c6844', '#5c3b23', 2);
+        });
+        // Table shadow & top
+        ctx.fillStyle = 'rgba(56, 33, 18, 0.25)';
+        ctx.beginPath(); ctx.arc(tb.x, tb.y + 5, tb.r, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#b47a4d';
+        ctx.strokeStyle = '#633d23';
+        ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.arc(tb.x, tb.y, tb.r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        // Tiny flower bud in center
+        ctx.fillStyle = '#fff5e4';
+        ctx.beginPath(); ctx.arc(tb.x, tb.y, 6, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#e58e52';
+        ctx.beginPath(); ctx.arc(tb.x, tb.y, 3, 0, Math.PI * 2); ctx.fill();
+      });
+    }
+
+    function drawPulseOutline(x, y, w, h, color, t) {
+      ctx.save();
+      ctx.globalAlpha = 0.55 + Math.sin(t * 6) * 0.35;
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.roundRect(x, y, w, h, 9);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    function drawCratesAndMesses(t) {
+      // Delivery crates
+      for (const c of state.crates) {
+        const bob = Math.sin(t * 4 + c.x) * 1.5;
+        ctx.fillStyle = 'rgba(0,0,0,0.22)';
+        ctx.fillRect(c.x - 14, c.y + 10, 28, 6);
+        drawRoundedRect(c.x - 15, c.y - 14 + bob, 30, 26, 4, '#c99762', '#6b4929', 2);
+        ctx.fillStyle = '#a87643';
+        ctx.fillRect(c.x - 15, c.y - 3 + bob, 30, 4);
+        ctx.font = '14px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(c.icon, c.x, c.y + 5 + bob);
+      }
+
+      // Messes (crumbs & dirty cups)
+      for (const m of state.messes) {
+        if (m.kind === 'cup') {
+          drawRoundedRect(m.x - 7, m.y - 7, 14, 14, 3, '#fff5e6', '#70513c', 2);
+          ctx.fillStyle = '#5c3824';
+          ctx.fillRect(m.x - 4, m.y - 4, 8, 5);
+        } else {
+          ctx.fillStyle = '#9c6e44';
+          [[-6, -2], [3, -5], [6, 3], [-3, 5], [0, 0]].forEach(([ox, oy]) => {
+            ctx.fillRect(m.x + ox, m.y + oy, 4, 4);
+          });
+        }
+      }
+    }
+
+    // --- CHUBBY CALICO CAT BARISTA SPRITE ---
+    function drawCalicoCat(p) {
+      const bob = Math.abs(Math.sin(p.walkCycle)) * 3.5;
+      const sway = Math.sin(p.walkCycle) * 1.8;
+      const x = Math.round(p.x);
+      const y = Math.round(p.y - bob);
+
+      // Ground shadow
+      ctx.fillStyle = 'rgba(48, 28, 16, 0.28)';
+      ctx.beginPath();
+      ctx.ellipse(p.x, p.y + 14, 17, 7, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Swishing calico tail behind body
+      const tailSwing = Math.sin(p.tailPhase) * 8;
+      ctx.strokeStyle = '#4a3025';
+      ctx.lineWidth = 6;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(x - (p.dir === 'right' ? 12 : -10), y + 6);
+      ctx.quadraticCurveTo(x - (p.dir === 'right' ? 24 : -22), y - 2 + tailSwing * 0.4, x - (p.dir === 'right' ? 20 : -18), y - 10 + tailSwing * 0.6);
+      ctx.stroke();
+      // Ginger tip on tail
+      ctx.fillStyle = '#e5873e';
+      ctx.beginPath();
+      ctx.arc(x - (p.dir === 'right' ? 20 : -18), y - 10 + tailSwing * 0.6, 3.5, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Stubby paws (waddling!)
+      const pawL = Math.sin(p.walkCycle) * 3;
+      const pawR = -pawL;
+      ctx.fillStyle = '#fff5e6';
+      ctx.strokeStyle = '#533728';
+      ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.ellipse(x - 8, y + 13 + pawL, 5.5, 4, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.beginPath(); ctx.ellipse(x + 8, y + 13 + pawR, 5.5, 4, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+
+      // Chubby round calico body!
+      ctx.fillStyle = '#fff7eb';
+      ctx.strokeStyle = '#4f3325';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.ellipse(x + sway * 0.3, y + 1, 17, 15, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // Calico patches on body (ginger-orange left, espresso-brown right)
+      ctx.fillStyle = '#e6883c';
+      ctx.beginPath(); ctx.ellipse(x - 9, y - 3, 7, 6, -0.3, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#4c3125';
+      ctx.beginPath(); ctx.ellipse(x + 10, y + 2, 6, 6, 0.3, 0, Math.PI * 2); ctx.fill();
+
+      // Sage-green Barista Apron (front/side)
+      if (p.dir !== 'up') {
+        drawRoundedRect(x - 10, y + 1, 20, 12, 4, '#5e8b6a', '#385741', 1.8);
+        // Tiny apron pocket & bean badge
+        ctx.fillStyle = '#eef5e6';
+        ctx.fillRect(x - 4, y + 5, 8, 5);
+        ctx.fillStyle = '#6c4229';
+        ctx.fillRect(x - 1.5, y + 6.5, 3, 2.5);
+      } else {
+        // Apron bow tied on the back!
+        ctx.fillStyle = '#5e8b6a';
+        ctx.fillRect(x - 11, y + 4, 22, 4);
+        ctx.beginPath(); ctx.arc(x - 4, y + 6, 3.5, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(x + 4, y + 6, 3.5, 0, Math.PI * 2); ctx.fill();
+      }
+
+      // Chubby Round Cat Head
+      const hx = x + sway * 0.4;
+      const hy = y - 13;
+
+      // Cat Ears (left ginger, right espresso-brown!)
+      ctx.lineWidth = 2.2;
+      ctx.strokeStyle = '#4f3325';
+      // Left ear
+      ctx.fillStyle = '#e6883c';
+      ctx.beginPath();
+      ctx.moveTo(hx - 13, hy - 4);
+      ctx.lineTo(hx - 14, hy - 17);
+      ctx.lineTo(hx - 3, hy - 11);
+      ctx.closePath(); ctx.fill(); ctx.stroke();
+      // Right ear
+      ctx.fillStyle = '#4c3125';
+      ctx.beginPath();
+      ctx.moveTo(hx + 13, hy - 4);
+      ctx.lineTo(hx + 14, hy - 17);
+      ctx.lineTo(hx + 3, hy - 11);
+      ctx.closePath(); ctx.fill(); ctx.stroke();
+
+      // Head oval
+      ctx.fillStyle = '#fff8ed';
+      ctx.beginPath();
+      ctx.ellipse(hx, hy, 15.5, 13, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // Forehead calico spots
+      ctx.fillStyle = '#e6883c';
+      ctx.beginPath(); ctx.ellipse(hx - 8, hy - 6, 6.5, 5, -0.3, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#4c3125';
+      ctx.beginPath(); ctx.ellipse(hx + 8, hy - 6, 6, 4.5, 0.3, 0, Math.PI * 2); ctx.fill();
+
+      // Face details (if not facing straight away)
+      if (p.dir !== 'up') {
+        const fx = p.dir === 'left' ? -3 : p.dir === 'right' ? 3 : 0;
+        const blinking = p.blinkTimer < 0;
+        const happy = p.happyTimer > 0;
+
+        ctx.strokeStyle = '#332018';
+        ctx.fillStyle = '#332018';
+        ctx.lineWidth = 2;
+
+        if (happy) {
+          // Happy ^ ^ eyes
+          [-5.5, 5.5].forEach(ex => {
+            ctx.beginPath();
+            ctx.arc(hx + fx + ex, hy + 1, 3, Math.PI * 1.1, Math.PI * 1.9);
+            ctx.stroke();
+          });
+        } else if (blinking) {
+          ctx.fillRect(hx + fx - 8, hy, 5, 2);
+          ctx.fillRect(hx + fx + 3, hy, 5, 2);
+        } else {
+          ctx.beginPath(); ctx.arc(hx + fx - 5.5, hy, 2.5, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath(); ctx.arc(hx + fx + 5.5, hy, 2.5, 0, Math.PI * 2); ctx.fill();
+          // Eye sparkle
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(hx + fx - 6.5, hy - 1.5, 1.5, 1.5);
+          ctx.fillRect(hx + fx + 4.5, hy - 1.5, 1.5, 1.5);
+        }
+
+        // Rosy cheeks
+        ctx.fillStyle = 'rgba(242, 140, 128, 0.45)';
+        ctx.beginPath(); ctx.ellipse(hx + fx - 9.5, hy + 3.5, 3, 2, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.ellipse(hx + fx + 9.5, hy + 3.5, 3, 2, 0, 0, Math.PI * 2); ctx.fill();
+
+        // Pink triangle nose + tiny 'w' mouth
+        ctx.fillStyle = '#eb8d94';
+        ctx.beginPath();
+        ctx.moveTo(hx + fx - 2.5, hy + 2.5);
+        ctx.lineTo(hx + fx + 2.5, hy + 2.5);
+        ctx.lineTo(hx + fx, hy + 5.2);
+        ctx.closePath();
+        ctx.fill();
+
+        // Whiskers
+        ctx.strokeStyle = 'rgba(79, 51, 37, 0.55)';
+        ctx.lineWidth = 1.2;
+        [-1, 1].forEach(side => {
+          ctx.beginPath();
+          ctx.moveTo(hx + fx + side * 9, hy + 2);
+          ctx.lineTo(hx + fx + side * 16, hy + 1);
+          ctx.moveTo(hx + fx + side * 9, hy + 4.5);
+          ctx.lineTo(hx + fx + side * 16, hy + 5.5);
+          ctx.stroke();
+        });
+      }
+
+      // Broom animation when tidying
+      if (p.sweepTimer > 0) {
+        const sw = Math.sin(p.sweepTimer * 28) * 10;
+        ctx.strokeStyle = '#8b5e3c';
+        ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.moveTo(x + 12, y - 4); ctx.lineTo(x + 22 + sw, y + 16); ctx.stroke();
+        ctx.fillStyle = '#e5bd6c';
+        ctx.fillRect(x + 16 + sw, y + 12, 12, 7);
+      }
+
+      // Visible Held Item in Paws!
+      if (p.held) {
+        const ix = x + (p.dir === 'left' ? -14 : p.dir === 'right' ? 14 : 0);
+        const iy = y - (p.held.type === 'crate' ? 30 : 2);
+        if (p.held.type === 'crate') {
+          drawRoundedRect(ix - 14, iy - 12, 28, 22, 4, '#c99762', '#6b4929', 2);
+          ctx.font = '13px sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText(p.held.crate.icon, ix, iy + 4);
+        } else if (p.held.type === 'drink') {
+          const rec = RECIPES.find(r => r.id === p.held.recipeId);
+          drawRoundedRect(ix - 8, iy - 9, 16, 17, 4, '#fffaf0', '#5a3a28', 2);
+          ctx.fillStyle = rec ? rec.cupColor : '#5e3824';
+          ctx.fillRect(ix - 5, iy - 6, 10, 7);
+        }
+      }
+    }
+
+    function drawCustomer(c, t) {
+      const bob = c.state === 'sitting' ? 0 : Math.abs(Math.sin(c.walkCycle)) * 2.5;
+      const x = Math.round(c.x);
+      const y = Math.round(c.y - bob);
+      const s = c.style;
+
+      // Shadow
+      ctx.fillStyle = 'rgba(40, 24, 15, 0.25)';
+      ctx.beginPath(); ctx.ellipse(c.x, c.y + 13, 13, 6, 0, 0, Math.PI * 2); ctx.fill();
+
+      // Shirt / Body
+      drawRoundedRect(x - 11, y - 4, 22, 17, 7, s.shirt, '#3d281f', 2);
+
+      // Head
+      const hy = y - 13;
+      ctx.fillStyle = s.fur;
+      ctx.strokeStyle = '#3d281f';
+      ctx.lineWidth = 2;
+
+      // Cute ears by archetype
+      if (s.type === 'bunny') {
+        ctx.beginPath(); ctx.ellipse(x - 6, hy - 14, 4, 9, -0.1, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.beginPath(); ctx.ellipse(x + 6, hy - 14, 4, 9, 0.1, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      } else if (s.type === 'bear') {
+        ctx.beginPath(); ctx.arc(x - 10, hy - 9, 5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.beginPath(); ctx.arc(x + 10, hy - 9, 5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      } else if (s.type !== 'human') {
+        ctx.beginPath(); ctx.moveTo(x - 11, hy - 4); ctx.lineTo(x - 10, hy - 15); ctx.lineTo(x - 2, hy - 9); ctx.closePath(); ctx.fill(); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(x + 11, hy - 4); ctx.lineTo(x + 10, hy - 15); ctx.lineTo(x + 2, hy - 9); ctx.closePath(); ctx.fill(); ctx.stroke();
+      }
+
+      ctx.beginPath(); ctx.arc(x, hy, 12, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+
+      if (s.type === 'human') {
+        // Cozy beanie
+        ctx.fillStyle = s.ear;
+        ctx.beginPath(); ctx.arc(x, hy - 3, 12, Math.PI, Math.PI * 2); ctx.fill();
+      }
+
+      // Eyes
+      ctx.fillStyle = '#2d1c14';
+      ctx.beginPath(); ctx.arc(x - 4, hy, 2, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(x + 4, hy, 2, 0, Math.PI * 2); ctx.fill();
+
+      // Carried item
+      if (c.carriedItem) {
+        ctx.font = '14px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(c.carriedItem.icon, x + 13, y + 3);
+      }
+
+      // Order / Checkout speech bubble when in queue
+      if (c.state === 'queue') {
+        const bx = x;
+        const by = hy - 28 + Math.sin(t * 4) * 2;
+        drawRoundedRect(bx - 18, by - 14, 36, 26, 8, '#fffdf7', '#6c4932', 2);
+        ctx.font = '15px sans-serif';
+        ctx.textAlign = 'center';
+        if (c.intent === 'coffee') {
+          const r = RECIPES.find(rr => rr.id === c.wantedRecipeId);
+          ctx.fillText(r ? r.icon : '☕', bx, by + 5);
+        } else if (c.carriedItem) {
+          ctx.fillText(c.carriedItem.icon, bx, by + 5);
+        }
+        // Subtle patience bar under bubble
+        const pct = Math.max(0, c.patience / c.maxPatience);
+        ctx.fillStyle = '#e5d4bc';
+        ctx.fillRect(bx - 14, by + 14, 28, 4);
+        ctx.fillStyle = pct > 0.45 ? '#6ba86b' : pct > 0.2 ? '#e0a545' : '#cf5c4c';
+        ctx.fillRect(bx - 14, by + 14, Math.round(28 * pct), 4);
+      } else if (c.emoteTimer > 0 && c.emote) {
+        ctx.font = 'bold 16px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillStyle = '#fff5d6';
+        ctx.fillText(c.emote, x, hy - 20);
+      }
+    }
+
+    function getSkyColor() {
+      const p = state.phase === 'prep' ? 0 : state.dayTime / 100;
+      if (p < 0.35) return '#a8d9f0';
+      if (p < 0.7) return '#bfe4f5';
+      if (p < 0.88) return '#f2b879';
+      return '#5f527d';
+    }
+
+    function drawAmbientLighting(t) {
+      const p = state.phase === 'prep' ? 0.05 : state.dayTime / 100;
+
+      // Diagonal sunbeams from right back windows
+      if (p < 0.88) {
+        ctx.save();
+        ctx.globalAlpha = p < 0.65 ? 0.13 : 0.17;
+        ctx.fillStyle = p < 0.65 ? '#fff6d1' : '#ffbe73';
+        [15.4, 18.6].forEach(wx => {
+          ctx.beginPath();
+          ctx.moveTo(wx * TILE, 1.3 * TILE);
+          ctx.lineTo((wx + 2.5) * TILE, 1.3 * TILE);
+          ctx.lineTo((wx + 1.2) * TILE, 6.2 * TILE);
+          ctx.lineTo((wx - 1.3) * TILE, 6.2 * TILE);
+          ctx.closePath();
+          ctx.fill();
+        });
+        ctx.restore();
+      }
+
+      // Cozy evening amber tint as day winds down
+      if (p > 0.65) {
+        const dusk = Math.min(1, (p - 0.65) / 0.35);
+        ctx.fillStyle = `rgba(92, 46, 22, ${dusk * 0.24})`;
+        ctx.fillRect(0, 0, W, H);
+      }
+
+      // Warm Fairy Lights (if upgraded!)
+      if (hasUpgrade('fairy_lights')) {
+        ctx.save();
+        ctx.strokeStyle = 'rgba(72, 47, 30, 0.55)';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(20, 74);
+        ctx.quadraticCurveTo(W * 0.25, 102, W * 0.5, 78);
+        ctx.quadraticCurveTo(W * 0.75, 102, W - 20, 74);
+        ctx.stroke();
+
+        for (let i = 1; i <= 15; i++) {
+          const frac = i / 16;
+          const lx = 20 + frac * (W - 40);
+          const sag = Math.sin(frac * Math.PI * 2) * 12;
+          const ly = 78 + Math.abs(sag);
+          const glow = 0.65 + Math.sin(t * 3 + i) * 0.25;
+          ctx.fillStyle = `rgba(255, 220, 128, ${glow * 0.35})`;
+          ctx.beginPath(); ctx.arc(lx, ly, 10, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#fff0b3';
+          ctx.beginPath(); ctx.arc(lx, ly, 3.2, 0, Math.PI * 2); ctx.fill();
+        }
+        ctx.restore();
+      }
+    }
+
+    function drawParticlesAndPopups() {
+      for (const pt of particles) {
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, pt.life / pt.maxLife);
+        ctx.fillStyle = pt.color;
+        ctx.fillRect(pt.x - pt.size / 2, pt.y - pt.size / 2, pt.size, pt.size);
+        ctx.restore();
+      }
+
+      for (const pop of popups) {
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, pop.life / pop.maxLife);
+        ctx.font = 'bold 14px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.lineWidth = 3;
+        ctx.strokeStyle = '#3b2418';
+        ctx.strokeText(pop.text, pop.x, pop.y);
+        ctx.fillStyle = pop.color;
+        ctx.fillText(pop.text, pop.x, pop.y);
+        ctx.restore();
+      }
+    }
+
+    function render(t) {
+      ctx.clearRect(0, 0, W, H);
+      drawFloorAndWalls();
+      drawStations(t);
+      drawCratesAndMesses(t);
+
+      // Depth-sort cat + customers by Y for natural overlap
+      const drawables = [
+        { y: state.player.y, fn: () => drawCalicoCat(state.player) },
+        ...customers.map(c => ({ y: c.y, fn: () => drawCustomer(c, t) })),
+      ];
+      drawables.sort((a, b) => a.y - b.y);
+      drawables.forEach(d => d.fn());
+
+      drawAmbientLighting(t);
+      drawParticlesAndPopups();
+
+      // Walk destination indicator
+      if (state.player.walkTarget) {
+        ctx.save();
+        ctx.strokeStyle = 'rgba(255, 240, 200, 0.7)';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(state.player.walkTarget.x, state.player.walkTarget.y, 7 + Math.sin(t * 8) * 2, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      }
+    }
+
+    // =========================================================================
+    // 15. MAIN LOOP
+    // =========================================================================
+
+    let lastTime = performance.now();
+    let hudTick = 0;
+
+    function loop(now) {
+      const dt = Math.min(0.05, (now - lastTime) / 1000);
+      lastTime = now;
+      const t = now / 1000;
+
+      // Brew pour needle animation
+      if (activeModal === 'brew' && brewState.pouring) {
+        const speed = hasUpgrade('brass_machine') ? 0.75 : 0.95;
+        brewState.pourPos += brewState.pourDir * speed * dt;
+        if (brewState.pourPos >= 0.96) { brewState.pourPos = 0.96; brewState.pourDir = -1; }
+        if (brewState.pourPos <= 0.04) { brewState.pourPos = 0.04; brewState.pourDir = 1; }
+        document.getElementById('pour-cursor').style.left = `${brewState.pourPos * 100}%`;
+      }
+
+      if (!activeModal || activeModal === 'brew') {
+        const worldScale = activeModal === 'brew' ? 0.2 : 1.0;
+        const wdt = dt * worldScale;
+
+        if (!activeModal) updatePlayer(dt);
+
+        // Day clock
+        if (state.phase === 'open') {
+          state.dayTime += (wdt / state.dayDuration) * 100;
+          if (state.dayTime >= 100) {
+            state.dayTime = 100;
+            state.phase = 'closing';
+            showToast('6:00 PM — Closing time! Serving our last cozy guests.');
+            updateHUD();
+          }
+        }
+
+        updateCustomers(wdt);
+
+        // Update particles & popups
+        for (let i = particles.length - 1; i >= 0; i--) {
+          const pt = particles[i];
+          pt.x += pt.vx * dt;
+          pt.y += pt.vy * dt;
+          pt.life -= dt;
+          if (pt.life <= 0) particles.splice(i, 1);
+        }
+        for (let i = popups.length - 1; i >= 0; i--) {
+          const pop = popups[i];
+          pop.y -= 24 * dt;
+          pop.life -= dt;
+          if (pop.life <= 0) popups.splice(i, 1);
+        }
+
+        // Update context interact prompt
+        if (!activeModal) {
+          nearTarget = findNearestInteraction();
+          const promptEl = document.getElementById('interact-prompt');
+          if (nearTarget) {
+            promptEl.style.display = 'inline-flex';
+            document.getElementById('interact-label').textContent = nearTarget.label;
+          } else {
+            promptEl.style.display = 'none';
+          }
+        }
+
+        hudTick += dt;
+        if (hudTick > 0.35) {
+          hudTick = 0;
+          updateHUD();
+        }
+      }
+
+      render(t);
+      requestAnimationFrame(loop);
+    }
+
+    // =========================================================================
+    // 16. UI EVENT WIRING
+    // =========================================================================
+
+    document.getElementById('btn-start-game').addEventListener('click', startFromSplash);
+    document.getElementById('btn-recipes').addEventListener('click', openRecipesModal);
+    document.getElementById('btn-catalog').addEventListener('click', () => openCatalogModal('supplies'));
+    document.getElementById('btn-open-toggle').addEventListener('click', toggleCafeOpen);
+    document.getElementById('btn-music').addEventListener('click', (e) => {
+      const on = CozyMusic.toggle();
+      e.currentTarget.textContent = on ? '🎵' : '🎵✕';
+      e.currentTarget.style.opacity = on ? '1' : '0.6';
+    });
+    document.getElementById('btn-sound').addEventListener('click', (e) => {
+      const on = SoundFX.toggle();
+      e.currentTarget.textContent = on ? '🔊' : '🔇';
+    });
+    document.getElementById('interact-prompt').addEventListener('click', performInteract);
+
+    document.getElementById('brew-close').addEventListener('click', closeAllModals);
+    document.getElementById('btn-brew-clear').addEventListener('click', () => {
+      brewState.steps = [];
+      brewState.pouring = false;
+      renderBrewModal();
+    });
+    document.getElementById('btn-pour-finish').addEventListener('click', finishPour);
+
+    document.getElementById('recipes-close').addEventListener('click', closeAllModals);
+    document.getElementById('catalog-close').addEventListener('click', closeAllModals);
+    document.querySelectorAll('#catalog-tabs .tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        catalogTab = btn.dataset.tab;
+        renderCatalogModal();
+      });
+    });
+
+    document.getElementById('ledger-recipes').addEventListener('click', () => {
+      document.getElementById('ledger-modal').classList.remove('open');
+      openRecipesModal();
+    });
+
+    document.getElementById('ledger-upgrades').addEventListener('click', () => {
+      document.getElementById('ledger-modal').classList.remove('open');
+      openCatalogModal('upgrades');
+    });
+
+    document.getElementById('ledger-next-day').addEventListener('click', startNextMorning);
+
+    // Boot!
+    const loaded = loadGame();
+    if (loaded) {
+      document.getElementById('btn-start-game').textContent = `☕ Continue Day ${state.day}`;
+    }
+    updateHUD();
+    requestAnimationFrame(loop);
+  })();
+  </script>
+</body>
+</html>
