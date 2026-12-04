@@ -1,0 +1,131 @@
+# Calico Cup Café — UI/UX enhancement (short design)
+
+**Approved:** 2026-12-04, "All three passes".
+
+## Intent
+Make the game feel and read better without changing how it plays.
+
+## Constraint — mechanism stays as it is
+No change to prices, tips, patience drain, timings, recipes, stock use,
+customer spawning, collisions, movement speed, or the save format
+(`calico_cup_cafe_v1`). UI preferences go in a separate key
+(`calico_cup_cafe_ui`).
+
+## Approaches
+1. **Edit `index.html` in place (picked).** The game is one dependency-free
+   file; the changes are CSS, DOM and canvas drawing that sit next to the
+   code they affect.
+2. Split into separate CSS/JS files first. Cleaner long-term, but a refactor
+   nobody asked for, and it would bury the UI changes in a huge diff.
+3. Add an animation/UI library. Breaks the zero-dependency, open-the-file
+   setup for effects that are a few lines each.
+
+## Fix pass
+- Pop-ups cover the whole window instead of being clipped by the game frame.
+- Toasts show above pop-ups (today they are hidden behind the dimmed backdrop).
+- Craving moves off the chalkboard into the top bar; checklist is collapsible
+  and its title follows the phase.
+- Footer hint follows the phase; pour copy no longer claims "+30%".
+- Game frame grows to fill the window and renders sharp at any size; top bar
+  and footer match its width.
+- Click-to-walk routes around counters and tables (same speed, same
+  collisions; keyboard movement untouched). **My call** — easy to revert.
+  Clicking the door sign walks the cat to it but does not flip it: before
+  routing the cat could never reach the sign by click, so opening the day or
+  closing early still needs E / Space / the top-bar button. Clicking a mess
+  under a table now sweeps it on arrival (it used to stop short).
+- Closing Recipes / Shop with the Close button from the end-of-day ledger
+  returns to the ledger (it used to leave the day stuck until Esc was used).
+
+## Feel pass (cosmetic only)
+- Pour result flash ("Purrfect!" / "Nice pour") before the brew bar closes;
+  the world is frozen during the flash so it costs no game time.
+- Coin counter counts up and bumps; coins fly from the customer to the top bar.
+- Squash/hop on pick-up, stocking and serving; soft round particles; popup
+  text pops in.
+- Cup layers pour in; steam when the drink is ready.
+- Sky blends smoothly through the day; lamp glow at dusk.
+- Footsteps, button clicks, a gentle low-patience cue.
+
+## Clarity pass
+- Order tickets in the top bar: front guest's drink name and steps, the rest
+  of the queue as small chips.
+- Nearest interactable is outlined in the scene with a floating "E".
+- Brew bar: ingredients no learned recipe uses are dimmed (still clickable);
+  the next step of the order is highlighted; note that Reset does not refund.
+- Day progress bar in the clock pill.
+- Ledger rows tally one by one, plus a "next goal" line.
+- In-theme reset dialog; music and sound toggles are remembered.
+
+## Round two — declutter (2026-12-04, owner feedback: "very cluttered")
+The first round added information faster than it removed any. Round two keeps
+the same mechanics and the same information, but shows each thing once, in
+the place it is needed. Where this section disagrees with the passes above,
+this section wins.
+
+- **One HUD line, no box.** Light text on the dark page instead of a boxed
+  two-row toolbar. Left: day, clock, wallet, rating. Middle: the one thing to
+  do now. Right: Recipes, Shop, music, sound, and the day's main action.
+- **Middle of the HUD changes with the phase.** Morning: the next prep task
+  with progress pips (replaces the checklist card that covered the wall).
+  Open: order tickets — front guest by name of drink, the rest as icons;
+  recipe steps are in the tooltip and in the brew bar, not the HUD.
+- **Craving is back on the chalkboard**, in the scene, instead of a HUD pill.
+- **Footer removed.** Controls are on the welcome screen and in Shop ›
+  Settings; the phase hint is the clock's tooltip.
+- **One prompt.** The glow stays on the object; the floating "E" is gone
+  because the pill at the bottom already says what E does. Prompt labels are
+  shortened ("Brew a drink", "Ring up Butter Croissant · +$7").
+- **Held item** shows only for drinks, in the rating's spot. "Paws: Empty" is
+  gone.
+- **"Close early" is a quiet button**; only "Open café" is a chunky green one.
+- **Pop-ups share one look**: short titles, round ✕, wallet in the header,
+  two wide cards per row, one button style, less copy. Shop tabs are a
+  segmented control; music / sound toggles are also in Settings so small
+  windows can drop them from the HUD. The ledger shows three count tiles and
+  three money rows instead of seven rows.
+- **Type and colour**: rounded system font (also for text drawn in the café),
+  one palette and spacing scale as CSS variables.
+- **Layout**: HUD and café are centred in the window as one group.
+- Preferences are now `{ music, sound }`; an old `checklistCollapsed` value is
+  ignored.
+
+## Round three — tooltip on the object, richer scene art (2026-12-04)
+Owner feedback: the action prompt is too far from what it acts on, and the
+café should look more real while staying a calm 2D pixel game. Where this
+section disagrees with the ones above, this section wins.
+
+- **Action tooltip sits on the object.** The pill at the bottom of the café is
+  gone. A small dark label with a tail ("E · Brew a drink") appears just above
+  the machine, till, case, crate, mess or sign it acts on. It never covers the
+  cat (it lifts over the cat's head) and hangs underneath when there is no room
+  above (phones, things on the back wall). It is still a button, so it can be
+  tapped. Toasts moved down into the space the pill used.
+- **3/4 view.** Furniture has a top you look down on and a front facing you.
+  Everything standing on the floor is drawn back to front, so the cat is partly
+  hidden behind the counter and guests queue in front of it.
+- **Counter and machine.** Walnut worktop on a panelled cabinet. Espresso
+  machine with cup warmer, group heads, gauge, drip tray and steam (brass when
+  the upgrade is owned); grinder whose hopper shows the beans left; milk jug,
+  syrup bottles, hand-off tray, bell, till showing the wallet, tip jar.
+- **Pastry case and merch.** Glass case with pastries drawn per item on lined
+  trays and count tags on the front; merch table with the four products on
+  risers, or taped boxes and a card until it is unlocked.
+- **Room.** Oak boards with grain, tiled barista zone, panelled wainscot,
+  delivery door, shelf, framed chalkboard, portrait, wall clock that follows
+  the day, windows with drifting clouds and houses that light up at dusk.
+- **Shopfront and street** (the bottom strip). Glazed front wall seen from
+  above, open doors, welcome mat, standing Open/Closed board, stone pavement,
+  planters, bench, chalk sign, tree, street lamp that comes on at dusk, kerb
+  and road.
+- **Unchanged.** Collision boxes, station and table positions, queue spots and
+  every number in the game. The art only reads state (stock, phase, time,
+  upgrades). The static backdrop is painted once and reused each frame.
+
+## Left to the builder
+Exact timings, colours and easing; how tickets collapse on narrow screens.
+
+## Verification
+Play a full day in the browser: prep, open, brew, serve, ring up, tidy,
+close, ledger, next morning; check narrow and wide windows; confirm an old
+save still loads.
