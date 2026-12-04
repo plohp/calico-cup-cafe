@@ -1535,6 +1535,21 @@
       outline-offset: 2px;
     }
 
+    /* The button the keyboard is on turns a darker shade, so "selected" reads at a glance */
+    .modal-card .btn-primary:focus-visible { background: var(--green-dark); box-shadow: 0 3px 0 #233a2b; }
+    .modal-card .btn-warm:focus-visible { background: #b45d20; box-shadow: 0 3px 0 #6c340f; }
+
+    /* In the Shop and Recipe Book the whole card is the choice: the ring goes round the
+       card instead of its one button */
+    @supports selector(:has(*)) {
+      .shop-card:has(> .shop-meta .btn:focus-visible) {
+        outline: 3px solid #c9772b;
+        outline-offset: -1.5px;
+        background: #fff6e6;
+      }
+      .shop-card > .shop-meta .btn:focus-visible { outline: none; }
+    }
+
     @media (prefers-reduced-motion: reduce) {
       *, *::before, *::after {
         animation-duration: 0.01ms !important;
@@ -2437,7 +2452,7 @@
 
     // UI-only preferences, kept apart from the game save
     const UI_KEY = 'calico_cup_cafe_ui';
-    const uiPrefs = { music: true, sound: true };
+    const uiPrefs = { music: true, sound: true, delivered: { bar: false, food: false, merch: false } };
 
     function loadUIPrefs() {
       try {
@@ -2447,11 +2462,22 @@
         if (!d || typeof d !== 'object') return;
         if (typeof d.music === 'boolean') uiPrefs.music = d.music;
         if (typeof d.sound === 'boolean') uiPrefs.sound = d.sound;
+        if (d.delivered && typeof d.delivered === 'object') {
+          for (const k of Object.keys(uiPrefs.delivered)) uiPrefs.delivered[k] = d.delivered[k] === true;
+        }
       } catch (e) { /* storage unavailable — defaults are fine */ }
     }
 
     function saveUIPrefs() {
       try { localStorage.setItem(UI_KEY, JSON.stringify(uiPrefs)); } catch (e) { /* ignore */ }
+    }
+
+    // The big "bring it here" arrow is a first-time hint: once a kind of crate has been
+    // delivered, later ones only get the usual outline on their destination
+    function markDelivered(kind) {
+      if (uiPrefs.delivered[kind]) return;
+      uiPrefs.delivered[kind] = true;
+      saveUIPrefs();
     }
 
     const reducedMotion = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
@@ -2517,6 +2543,9 @@
 
     function resetGame() {
       try { localStorage.removeItem(SAVE_KEY); } catch (e) { /* storage unavailable — still reset this session */ }
+      // a brand new café gets its first-time delivery hints back
+      for (const k of Object.keys(uiPrefs.delivered)) uiPrefs.delivered[k] = false;
+      saveUIPrefs();
       state = createInitialState();
       customers = [];
       particles = [];
@@ -2710,9 +2739,15 @@
       return null;
     }
 
+    // In the Shop and Recipe Book a card is chosen as a whole: its one button stands for it
+    function optionBox(el) {
+      const meta = el.closest('.shop-meta');
+      return (meta && meta.closest('.shop-card')) || el;
+    }
+
     function focusMenuOption(root, opts, target) {
       target.focus();
-      target.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+      optionBox(target).scrollIntoView({ block: 'nearest', inline: 'nearest' });
       menuNav = { root, key: optionKey(target), index: opts.indexOf(target) };
     }
 
@@ -2737,14 +2772,15 @@
         focusMenuOption(root, opts, startMenuOption(root, opts));
         return;
       }
-      const c = cur.getBoundingClientRect();
+      const c = optionBox(cur).getBoundingClientRect();
       const cx = c.left + c.width / 2, cy = c.top + c.height / 2;
       const horiz = dir[0] !== 0;
+      const inTabs = cur.classList.contains('tab-btn');   // tabs only step sideways along their own row
       let best = Infinity, target = null;      // nearest button in the same row / column
       let best2 = Infinity, target2 = null;    // otherwise the nearest one roughly that way
       for (const o of opts) {
         if (o === cur) continue;
-        const r = o.getBoundingClientRect();
+        const r = optionBox(o).getBoundingClientRect();
         const ox = r.left + r.width / 2 - cx, oy = r.top + r.height / 2 - cy;
         const along = ox * dir[0] + oy * dir[1];
         if (along < 6) continue;                         // not in that direction
@@ -2753,7 +2789,7 @@
           ? r.bottom > c.top + 2 && r.top < c.bottom - 2
           : r.right > c.left + 2 && r.left < c.right - 2;
         if (inLine && along < best) { best = along; target = o; }
-        if (horiz && along < across * 1.2) continue;     // sideways moves don't jump rows steeply
+        if (horiz && (inTabs || along < across * 1.2)) continue;   // sideways moves don't jump rows steeply
         const score = along + across * 2.5;
         if (score < best2) { best2 = score; target2 = o; }
       }
@@ -3252,6 +3288,7 @@
           state.player.popTimer = 0.22;
           state.player.held = null;
           state.tutorialFlags.stockedOnce = true;
+          markDelivered('bar');
           SoundFX.stock();
           spawnBurst(STATIONS.brewBar.x + STATIONS.brewBar.w / 2, STATIONS.brewBar.y + 16, '#f6d58f', 12);
           spawnPopup(STATIONS.brewBar.x + STATIONS.brewBar.w / 2, STATIONS.brewBar.y - 10, 'Bar Restocked!', '#fff3b8');
@@ -3265,6 +3302,7 @@
           state.player.popTimer = 0.22;
           state.player.held = null;
           state.tutorialFlags.stockedOnce = true;
+          markDelivered('food');
           SoundFX.stock();
           spawnBurst(STATIONS.pastry.x + STATIONS.pastry.w / 2, STATIONS.pastry.y + 16, '#ffd285', 14);
           spawnPopup(STATIONS.pastry.x + STATIONS.pastry.w / 2, STATIONS.pastry.y - 10, `Stocked ${c.icon} ×${c.qty}!`, '#fff2b2');
@@ -3278,6 +3316,7 @@
           state.player.popTimer = 0.22;
           state.player.held = null;
           state.tutorialFlags.stockedOnce = true;
+          markDelivered('merch');
           SoundFX.stock();
           spawnBurst(STATIONS.merch.x + 20, STATIONS.merch.y + STATIONS.merch.h / 2, '#9ee6b8', 14);
           spawnPopup(STATIONS.merch.x + 10, STATIONS.merch.y + 40, `Stocked ${c.icon} ×${c.qty}!`, '#c7ffd8');
@@ -6368,6 +6407,7 @@
 
     // While the cat carries a crate, the one place it belongs is the only thing lit up:
     // the brew bar for a barista crate, the pastry case for food, the merch corner for merch.
+    // The first crate of each kind gets a glow and an arrow; later ones the usual outline.
     function getDeliveryRect() {
       const held = state.player.held;
       if (!held || held.type !== 'crate') return null;
@@ -6378,10 +6418,18 @@
       return null;
     }
 
+    const DELIVERY_ACTION = { bar: 'stock_bar', food: 'stock_pastry', merch: 'stock_merch' };
+
     function drawDeliveryTarget(t) {
       if (activeModal) return;
       const a = getDeliveryRect();
       if (!a) return;
+      const kind = state.player.held.crate.kind;
+      if (uiPrefs.delivered[kind]) {
+        // Not the first time: the destination just gets the usual outline
+        strokeHighlight(getInteractAnchor({ type: DELIVERY_ACTION[kind] }), t);
+        return;
+      }
       const wave = reducedMotion ? 0.5 : 0.5 + Math.sin(t * 4.5) * 0.5;   // 0..1
 
       ctx.save();
@@ -6424,7 +6472,11 @@
     function drawInteractHighlight(t) {
       if (activeModal) return;
       if (getDeliveryRect()) return;   // carrying a crate: only its destination is highlighted
-      const a = getInteractAnchor(nearTarget);
+      strokeHighlight(getInteractAnchor(nearTarget), t);
+    }
+
+    // The usual highlight: a soft pulsing outline round an object
+    function strokeHighlight(a, t) {
       if (!a) return;
       const pulse = reducedMotion ? 0.8 : 0.62 + Math.sin(t * 4) * 0.22;
 

@@ -148,6 +148,10 @@ ones above, this section wins.
   highlight between its buttons (same row or column first) and Enter picks;
   the highlight stays put when the pop-up redraws after a choice. Mouse and
   number keys work as before; outside pop-ups the arrows still walk the cat.
+  In the Shop and Recipe Book the whole card is the choice: the ring and a
+  warm tint go round the card, the arrows step card to card, and the button
+  Enter would press turns a darker green (or darker orange for Buy / Learn).
+  Tabs only step sideways along their own row.
 - **Tooltips say what E does.** "Buy supplies and upgrades" at the laptop;
   "Order more pastries / merch · N in stock" at the case and merch corner
   (E there has always opened the Shop; guests take pastries themselves and
@@ -168,6 +172,12 @@ ones above, this section wins.
   tooltip once the cat is in reach). While a crate is carried nothing else is
   highlighted: no glow on other nearby objects and no pulse on the door sign.
   Tooltips still appear, and everything can still be used as before.
+  The glow, wash and arrow are a first-time hint (owner's call): they show
+  until one crate of that kind has been delivered, counted separately for
+  barista, food and merch crates. After that the destination gets only the
+  usual soft outline while the crate is carried. This is remembered in the UI
+  preferences (`delivered`), not in the save, and "Start over" brings the
+  hints back.
 
 ## Left to the builder
 Exact timings, colours and easing; how tickets collapse on narrow screens.
