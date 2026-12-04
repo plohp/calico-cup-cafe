@@ -1330,6 +1330,59 @@
       color: #2f5534;
     }
 
+    /* Why the rating is what it is: its parts, listed like a receipt */
+    .ledger-rating {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      padding: 12px 16px;
+      border-radius: 16px;
+      background: var(--paper-2);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* The head is a button: it unfolds the list of parts underneath */
+    .rating-head {
+      display: flex;
+      align-items: baseline;
+      gap: 8px;
+      width: 100%;
+      margin: 0;
+      padding: 0;
+      border: 0;
+      border-radius: 8px;
+      background: none;
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 800;
+      color: var(--ink);
+      text-align: left;
+      cursor: pointer;
+    }
+
+    .rating-head > span { flex: 1 1 auto; }
+    .rating-head strong { font-size: 17px; font-weight: 800; }
+    .rating-head small { font-size: 12px; font-weight: 600; color: var(--ink-soft); }
+    .rating-chev { flex: 0 0 auto; align-self: center; color: var(--ink-soft); transition: transform 0.15s ease; }
+    .rating-head[aria-expanded="true"] .rating-chev { transform: rotate(180deg); }
+    .rating-head:focus-visible { outline: 3px solid #c9772b; outline-offset: 4px; }
+
+    .rating-rows { display: flex; flex-direction: column; gap: 7px; }
+    .rating-rows[hidden] { display: none; }
+
+    .rating-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 12px;
+      font-size: 13px;
+      color: var(--ink);
+    }
+
+    .rating-row small { display: block; font-size: 11.5px; font-weight: 500; color: var(--ink-soft); }
+    .rating-row b { font-weight: 700; }
+
+    .ledger-rating.reveal,
     .ledger-row.reveal,
     .ledger-tile.reveal {
       opacity: 0;
@@ -2444,6 +2497,8 @@
       pouring: false,
       pourPos: 0.5,
       pourDir: 1,
+      sweetCenter: 0.5,  // middle of the green zone on the pour bar (0..1)
+      sweetWidth: 0.26,  // its width; both are re-rolled for every drink
       targetRecipeId: null,
       result: null,      // null | 'perfect' | 'good' — set while the pour result stamp is showing
       resultTimer: 0,
@@ -2487,6 +2542,8 @@
     let lastCoinsTarget = null;
     let lastTicketHTML = null;
     let ledgerAnimatedDay = 0;
+    let ratingOpen = false;      // the day report's "Café rating" box: folded by default
+    let ledgerRatingDay = 0;     // the day it was last folded for
     let confirmYesAction = null;
     let viewScale = 1;           // canvas backing pixels per game unit
 
@@ -2564,11 +2621,21 @@
 
     function hasUpgrade(id) { return !!state.upgrades[id]; }
 
+    // What the café rating is made of (same numbers as always; the day report lists them)
+    function getRatingParts() {
+      const recipes = state.unlockedRecipes.length - 2;      // the café starts with two
+      const upgrades = Object.keys(state.upgrades).length;
+      return {
+        base: 1.0,
+        recipes: { count: recipes, of: RECIPES.length - 2, each: 0.25, value: recipes * 0.25 },
+        upgrades: { count: upgrades, of: UPGRADES.length, each: 0.35, value: upgrades * 0.35 },
+        cozy: { max: 1.5, value: Math.min(1.5, state.coziness / 55) },
+      };
+    }
+
     function getStarRating() {
-      const recipeBonus = (state.unlockedRecipes.length - 2) * 0.25;
-      const upgBonus = Object.keys(state.upgrades).length * 0.35;
-      const cozyBonus = Math.min(1.5, state.coziness / 55);
-      return Math.min(5.0, 1.0 + recipeBonus + upgBonus + cozyBonus);
+      const p = getRatingParts();
+      return Math.min(5.0, p.base + p.recipes.value + p.upgrades.value + p.cozy.value);
     }
 
     function getTipMultiplier() {
@@ -3885,12 +3952,25 @@
     }
 
     // --- BREW BAR ---
+    // The green zone changes for every drink (owner's call, for fun). Its width varies
+    // by up to 8 points either side of what it used to be (26% of the bar, 38% with the
+    // Brass Espresso Upgrade), so it averages out the same, and it sits anywhere along
+    // the stretch the needle sweeps.
+    function rollSweetSpot() {
+      const base = hasUpgrade('brass_machine') ? 0.38 : 0.26;
+      const w = base + (Math.random() * 2 - 1) * 0.08;
+      const lo = 0.06 + w / 2, hi = 0.94 - w / 2;
+      brewState.sweetWidth = w;
+      brewState.sweetCenter = lo + Math.random() * (hi - lo);
+    }
+
     function openBrewModal() {
       const front = getFrontQueueCustomer();
       brewState.steps = [];
       brewState.pouring = false;
       brewState.pourPos = 0.2;
       brewState.pourDir = 1;
+      rollSweetSpot();
       brewState.targetRecipeId = (front && front.intent === 'coffee') ? front.wantedRecipeId : null;
       clearPourResult();
 
@@ -3962,9 +4042,8 @@
       if (brewState.result) return; // already poured — the result stamp is showing
       const matched = findMatchingRecipe(brewState.steps);
       if (!matched) return;
-      const sweetWidth = hasUpgrade('brass_machine') ? 0.38 : 0.26;
-      const half = sweetWidth / 2;
-      const isPerfect = Math.abs(brewState.pourPos - 0.5) <= half;
+      const half = brewState.sweetWidth / 2;
+      const isPerfect = Math.abs(brewState.pourPos - brewState.sweetCenter) <= half;
 
       state.player.held = {
         type: 'drink',
@@ -4003,7 +4082,7 @@
       if (targetRec) {
         const chips = targetRec.steps.map((sId, idx) => {
           const done = brewState.steps[idx] === sId;
-          return `<span class="step-chip ${done ? 'done' : ''}">${done ? '✓' : idx + 1} <span class="chip-ico">${INGREDIENTS[sId].icon}</span> ${INGREDIENTS[sId].name}</span>`;
+          return `<span class="step-chip ${done ? 'done' : ''}">${done ? '✓ ' : ''}<span class="chip-ico">${INGREDIENTS[sId].icon}</span> ${INGREDIENTS[sId].name}</span>`;
         }).join('');
         ticket.innerHTML = `
           <small>Order · $${targetRec.price}</small>
@@ -4038,10 +4117,9 @@
         statusEl.textContent = `${matched.icon} ${matched.name} is ready to pour`;
         brewState.pouring = true;
         pourWrap.style.display = 'flex';
-        const sw = hasUpgrade('brass_machine') ? 38 : 26;
         const spot = document.getElementById('pour-sweetspot');
-        spot.style.left = `${50 - sw / 2}%`;
-        spot.style.width = `${sw}%`;
+        spot.style.left = `${(brewState.sweetCenter - brewState.sweetWidth / 2) * 100}%`;
+        spot.style.width = `${brewState.sweetWidth * 100}%`;
       } else {
         pourWrap.style.display = 'none';
         if (brewState.steps.length === 0) {
@@ -4424,6 +4502,7 @@
       // Tally the numbers one by one the first time the ledger opens each day;
       // coming back from Recipes / Upgrades shows it settled.
       const animate = ledgerAnimatedDay !== state.day && !reducedMotion;
+      if (ledgerRatingDay !== state.day) { ledgerRatingDay = state.day; ratingOpen = false; }
       ledgerAnimatedDay = state.day;
       const tiles = [
         { label: 'Drinks', value: s.drinksSold },
@@ -4440,8 +4519,10 @@
       const num = (value, prefix, i) =>
         `<strong class="ledger-num" data-to="${value}" data-prefix="${prefix}" data-i="${i}">${prefix}${animate ? 0 : value}</strong>`;
       document.getElementById('ledger-title').textContent = `Day ${state.day} complete`;
-      document.getElementById('ledger-sub').textContent =
-        `★ ${getStarRating().toFixed(1)} rating  ·  🪙 $${state.coins} in the wallet`;
+      document.getElementById('ledger-sub').textContent = `🪙 $${state.coins} in the wallet`;
+      const rp = getRatingParts();
+      const plus = v => `+${v.toFixed(2)}`;
+      const atTop = rp.base + rp.recipes.value + rp.upgrades.value + rp.cozy.value > 5;
       document.getElementById('ledger-rows').innerHTML = `
         <div class="ledger-tiles">
           ${tiles.map((t, i) => `
@@ -4458,7 +4539,26 @@
               </div>`;
           }).join('')}
         </div>
+        <div class="ledger-rating ${revealCls}" style="--i:${tiles.length + rows.length};">
+          <button class="rating-head" id="rating-toggle" aria-expanded="${ratingOpen}" aria-controls="rating-rows">
+            <span>Café rating</span>
+            <strong>★ ${getStarRating().toFixed(1)}<small> of 5</small></strong>
+            <svg class="rating-chev" viewBox="0 0 12 12" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 4.5 6 8l3.5-3.5"/></svg>
+          </button>
+          <div class="rating-rows" id="rating-rows" ${ratingOpen ? '' : 'hidden'}>
+          <div class="rating-row"><span>Starting café</span><b>${rp.base.toFixed(2)}</b></div>
+          <div class="rating-row"><span>Recipes learned<small>${rp.recipes.count} of ${rp.recipes.of} · +${rp.recipes.each} each</small></span><b>${plus(rp.recipes.value)}</b></div>
+          <div class="rating-row"><span>Upgrades bought<small>${rp.upgrades.count} of ${rp.upgrades.of} · +${rp.upgrades.each} each</small></span><b>${plus(rp.upgrades.value)}</b></div>
+          <div class="rating-row"><span>Cozy café<small>grows as you serve, sell and sweep · up to +${rp.cozy.max.toFixed(2)}</small></span><b>${plus(rp.cozy.value)}</b></div>
+          ${atTop ? '<div class="rating-row"><span><small>5.0 is the top rating.</small></span></div>' : ''}
+          </div>
+        </div>
       `;
+      document.getElementById('rating-toggle').addEventListener('click', (e) => {
+        ratingOpen = !ratingOpen;
+        e.currentTarget.setAttribute('aria-expanded', String(ratingOpen));
+        document.getElementById('rating-rows').hidden = !ratingOpen;
+      });
       renderLedgerGoal();
       document.getElementById('ledger-modal').classList.add('open');
 

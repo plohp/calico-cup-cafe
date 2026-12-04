@@ -11,6 +11,9 @@ customer spawning, collisions, movement speed, or the save format
 (`calico_cup_cafe_v1`). UI preferences go in a separate key
 (`calico_cup_cafe_ui`).
 
+One exception, asked for by the owner in round four: the pour meter's green
+zone is random per drink (see there).
+
 ## Approaches
 1. **Edit `index.html` in place (picked).** The game is one dependency-free
    file; the changes are CSS, DOM and canvas drawing that sit next to the
@@ -163,6 +166,22 @@ ones above, this section wins.
   numbers used to be a flat badge that read as a quantity. (Owner's call:
   a raised-face cap, a chunky cartoon cap and pixel-art caps were tried
   afterwards and all rejected in favour of this first one.)
+- **No step numbers on the brew bar's order ticket.** "1 Espresso Shot,
+  2 Hot Water" read as quantities; the steps are listed top to bottom in
+  order and a step gets a tick once it is in the cup.
+- **The day report says why the rating is what it is.** A "Café rating ★ x.x
+  of 5" line under the money rows unfolds (click, or arrows + Enter) into a
+  small receipt; it is folded by default and folds again for each new day's
+  report (owner's call). The receipt: starting café 1.00, recipes learned (+0.25 each), upgrades
+  bought (+0.35 each) and "cozy café" (grows with serving, selling and
+  sweeping, up to +1.50), adding up to the ★ figure (top is 5.0). The formula
+  is unchanged; the report only lists its parts. The rating moved out of the
+  report's sub-line into this box.
+- **The pour meter's green zone is random (owner's call, the one change to
+  how the game plays).** It used to be a fixed 26% of the bar in the middle
+  (38% with the Brass Espresso Upgrade). Now each drink rolls a width within
+  8 points either side of that, so it averages the same, and a random place
+  along the needle's sweep. Needle speed, tips and prices are unchanged.
 - **Brew bar arrows start among the ingredients.** The first arrow press
   lands on the order's next step, or on the first ingredient when no order is
   waiting (it used to land on "Reset cup").
