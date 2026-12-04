@@ -65,12 +65,16 @@ this section wins.
 
 - **One HUD line, no box.** Light text on the dark page instead of a boxed
   two-row toolbar. Left: day, clock, wallet. Middle: the one thing to
-  do now. Right: Recipes, Shop, music, sound, and the day's main action.
-- **Middle of the HUD changes with the phase.** Morning: the four prep jobs
-  of the original checklist as labelled steps (Crates, Tidy, Pastries, Open);
-  done ones are ticked and the one to do now is a pill with its instruction.
-  (First built as one line with four unlabelled dots, which the owner found
-  unclear; the checklist card itself stays gone because it covered the wall.)
+  do now. Right: Recipes, Shop, one sound button (mutes music and effects together;
+  owner's call), and the day's main action.
+- **Daily tasks button.** In the morning a "Daily tasks" button stands where
+  "Open café" used to be, with a done count. It drops a small dark list below
+  it, like a tooltip: the original checklist's jobs (crates, tidy, pastries)
+  with ticks, ending in the "Open café" button. It opens and closes on the
+  button only; it starts open for a brand-new café on wide screens and folded
+  otherwise. Once the café is open the spot holds the quiet "Close early".
+  (Owner's call after two earlier tries: four unlabelled dots, then labelled
+  steps in the HUD line.) The middle of the HUD is empty in the morning.
   Open: order tickets — front guest by name of drink, the rest as icons;
   recipe steps are in the tooltip and in the brew bar, not the HUD.
 - **Craving is back on the chalkboard**, in the scene, instead of a HUD pill.
@@ -132,6 +136,38 @@ section disagrees with the ones above, this section wins.
 - **Unchanged.** Collision boxes, station and table positions, queue spots and
   every number in the game. The art only reads state (stock, phase, time,
   upgrades). The static backdrop is painted once and reused each frame.
+
+## Round four — owner's follow-ups (2026-12-04)
+Small requests after the first push. Where this section disagrees with the
+ones above, this section wins.
+
+- **Bigger icons.** Guest order bubbles and carried items in the café, order
+  tickets in the HUD, ingredient buttons / order ticket / step chips in the
+  brew bar, item icons in the Shop and Recipe Book, and the stock counters.
+- **Arrow keys choose in pop-ups.** With a pop-up open, the arrow keys move a
+  highlight between its buttons (same row or column first) and Enter picks;
+  the highlight stays put when the pop-up redraws after a choice. Mouse and
+  number keys work as before; outside pop-ups the arrows still walk the cat.
+- **Tooltips say what E does.** "Buy supplies and upgrades" at the laptop;
+  "Order more pastries / merch · N in stock" at the case and merch corner
+  (E there has always opened the Shop; guests take pastries themselves and
+  pay at the till).
+- **Touch.** No tap highlight or long-press menu.
+- **Keys look like keys.** Every key hint (the tooltip's E, the brew bar's
+  1-7, Space on the Pour button, the controls lists) uses one keycap: light
+  top, darker skirt, typewriter legend, one cap per key. The brew bar's
+  numbers used to be a flat badge that read as a quantity. (Owner's call:
+  a raised-face cap, a chunky cartoon cap and pixel-art caps were tried
+  afterwards and all rejected in favour of this first one.)
+- **Brew bar arrows start among the ingredients.** The first arrow press
+  lands on the order's next step, or on the first ingredient when no order is
+  waiting (it used to land on "Reset cup").
+- **Carrying a crate lights up only where it goes.** The brew bar for a
+  barista crate, the pastry case for food, the merch corner for merch: a
+  glowing outline, a soft wash and a bobbing arrow (the arrow gives way to the
+  tooltip once the cat is in reach). While a crate is carried nothing else is
+  highlighted: no glow on other nearby objects and no pulse on the door sign.
+  Tooltips still appear, and everything can still be used as before.
 
 ## Left to the builder
 Exact timings, colours and easing; how tickets collapse on narrow screens.

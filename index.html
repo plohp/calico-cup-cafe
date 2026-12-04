@@ -38,6 +38,9 @@
       box-sizing: border-box;
       user-select: none;
       -webkit-user-select: none;
+      /* Touch screens: no blue/grey flash on tap, no long-press menu */
+      -webkit-tap-highlight-color: transparent;
+      -webkit-touch-callout: none;
     }
 
     html, body {
@@ -244,69 +247,99 @@
       background: rgba(255, 244, 225, 0.14);
     }
 
-    /* Middle of the HUD — the morning's four jobs as labelled steps.
-       Done ones are ticked, the one to do now is a pill with its instruction. */
-    .steps {
+    /* Daily tasks: a button where "Open café" used to be; the morning's jobs drop down
+       from it like a tooltip and end in the Open café button. */
+    #tasks-wrap { position: relative; display: inline-flex; }
+
+    #btn-tasks { gap: 8px; }
+    #btn-tasks > span:first-child::first-letter { text-transform: uppercase; }
+
+    #tasks-count {
+      display: inline-grid;
+      place-items: center;
+      min-width: 30px;
+      height: 20px;
+      padding: 0 6px;
+      border-radius: 999px;
+      background: rgba(20, 40, 28, 0.32);
+      font-size: 11.5px;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+    }
+
+    #btn-tasks.all-done #tasks-count { background: #fffdf8; color: var(--green-dark); }
+    .tasks-chev { flex: 0 0 auto; transition: transform 0.15s ease; }
+    #btn-tasks[aria-expanded="true"] .tasks-chev { transform: rotate(180deg); }
+
+    #tasks-pop {
+      position: absolute;
+      top: calc(100% + 13px);
+      right: 0;
+      z-index: 30;
+      width: 264px;
+      max-width: calc(100vw - 16px);
+      padding: 12px;
+      border-radius: 14px;
+      background: rgba(38, 26, 21, 0.94);
+      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.38);
+      color: var(--cream);
+      text-align: left;
+      transform-origin: calc(100% - 36px) 0;
+      animation: tasks-in 0.16s ease-out;
+    }
+
+    #tasks-pop::before {
+      content: "";
+      position: absolute;
+      right: 30px;
+      bottom: 100%;
+      border: 7px solid transparent;
+      border-bottom-color: rgba(38, 26, 21, 0.94);
+    }
+
+    @keyframes tasks-in {
+      from { opacity: 0; scale: 0.94; }
+      to { opacity: 1; scale: 1; }
+    }
+
+    #tasks-list { list-style: none; margin: 0 0 10px; padding: 0; display: grid; gap: 2px; }
+
+    #tasks-list li {
       display: flex;
       align-items: center;
-      gap: 6px;
-      min-width: 0;
-      max-width: 100%;
+      gap: 9px;
+      min-height: 32px;
+      padding: 4px 8px;
+      border-radius: 9px;
       font-size: 13px;
       font-weight: 600;
-      white-space: nowrap;
+      line-height: 1.3;
+      color: var(--cream);
     }
 
-    .step {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      flex: 0 0 auto;
-      height: 28px;
-      padding: 0 4px;
-      color: var(--cream-soft);
-    }
+    #tasks-list li.now { background: rgba(255, 244, 225, 0.1); }
+    #tasks-list li.done { color: var(--cream-soft); }
+    #tasks-list li b { font-weight: 800; color: var(--gold); }
 
-    .step + .step::before {
-      content: "";
-      width: 10px;
-      height: 1px;
-      margin-right: 6px;
-      background: rgba(255, 244, 225, 0.2);
-    }
-
-    .s-mark {
+    .t-mark {
       display: inline-grid;
       place-items: center;
       flex: 0 0 auto;
-      width: 15px;
-      height: 15px;
+      width: 16px;
+      height: 16px;
       border-radius: 50%;
-      border: 1.5px solid rgba(255, 244, 225, 0.32);
-      font-size: 9px;
+      border: 1.5px solid rgba(255, 244, 225, 0.34);
+      font-size: 10px;
       font-weight: 900;
       font-style: normal;
       line-height: 1;
     }
 
-    .step.done { color: rgba(246, 232, 210, 0.78); }
-    .step.done .s-mark { border-color: #8fd19a; background: #8fd19a; color: #1f3326; }
+    li.done .t-mark { border-color: #8fd19a; background: #8fd19a; color: #1f3326; }
+    li.now .t-mark { border-color: var(--gold); }
 
-    .step.now { flex: 0 1 auto; min-width: 0; padding: 0; color: var(--cream); }
-    .step.now .s-body {
-      display: inline-flex;
-      align-items: center;
-      gap: 7px;
-      min-width: 0;
-      height: 28px;
-      padding: 0 11px 0 7px;
-      border-radius: 999px;
-      background: var(--glass-hover);
-    }
-    .step.now .s-mark { border-color: var(--gold); box-shadow: inset 0 0 0 3px rgba(38, 26, 21, 0.9); background: var(--gold); }
-    .step.now .s-name { font-weight: 800; }
-    .s-hint { min-width: 0; overflow: hidden; text-overflow: ellipsis; color: var(--cream-soft); font-weight: 600; }
-    .s-hint b { font-weight: 800; color: var(--gold); }
+    #btn-open-cafe { width: 100%; justify-content: center; }
+    .tasks-note { margin: 9px 0 0; font-size: 11.5px; text-align: center; color: var(--cream-soft); }
 
     .focus-note {
       font-size: 13px;
@@ -339,7 +372,7 @@
       border-radius: 10px;
       background: rgba(255, 246, 228, 0.8);
       color: var(--ink);
-      font-size: 15px;
+      font-size: 19px;
       font-weight: 700;
       white-space: nowrap;
       overflow: hidden;
@@ -357,7 +390,7 @@
       color: #234a2a;
     }
 
-    .ticket .t-ico { font-size: 15px; }
+    .ticket .t-ico { font-size: 20px; line-height: 1; }
     .ticket .t-note { font-size: 12px; font-weight: 600; color: var(--ink-soft); }
     .ticket.ready .t-note { color: #2f5534; font-weight: 700; }
 
@@ -547,19 +580,7 @@
       to { opacity: 1; scale: 1; }
     }
 
-    #interact-prompt .keycap {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      width: 19px;
-      height: 19px;
-      border-radius: 6px;
-      background: var(--cream);
-      color: var(--ink);
-      font-size: 11px;
-      font-weight: 800;
-      box-shadow: 0 1.5px 0 rgba(0, 0, 0, 0.35);
-    }
+    #interact-prompt .kbd { min-width: 21px; height: 20px; padding: 0 5px; font-size: 11px; }
 
     /* Toasts sit above pop-ups so messages fired from the shop / brew bar stay readable */
     #toast-area {
@@ -598,19 +619,38 @@
       to { opacity: 0; transform: translateY(-4px); }
     }
 
+    /* Every keyboard key shown in the game uses this one keycap: a light top face on a
+       darker skirt, with a typewriter-style legend, so it reads as a key to press. */
     .kbd {
-      display: inline-block;
+      --skirt: #b7a184;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      box-sizing: border-box;
       min-width: 24px;
-      padding: 2px 7px;
+      height: 23px;
+      margin-bottom: 3px;
+      padding: 0 6px;
+      border: 1px solid var(--skirt);
       border-radius: 6px;
-      background: #fff;
-      border: 1px solid var(--line);
-      box-shadow: 0 1.5px 0 #d9c5a5;
-      color: var(--ink);
-      font-size: 12px;
-      font-weight: 800;
-      text-align: center;
+      background: linear-gradient(#ffffff, #f4ecdd);
+      box-shadow: 0 3px 0 var(--skirt), 0 4px 3px rgba(60, 35, 20, 0.18), inset 0 1px 0 #ffffff, inset 0 -2px 0 rgba(140, 110, 75, 0.12);
+      color: #4a2e1f;
+      font-family: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+      font-size: 11.5px;
+      font-weight: 700;
+      font-style: normal;
+      line-height: 1;
+      letter-spacing: 0;
+      text-transform: none;
+      white-space: nowrap;
+      vertical-align: middle;
     }
+
+    /* On dark or coloured surfaces the skirt needs to be darker to show */
+    #interact-prompt .kbd,
+    .btn .kbd { --skirt: #8b7558; }
+    .btn .kbd { margin-left: 4px; }
 
     /* ---------- Pop-ups ---------- */
     /* They cover the whole window (not just the game frame) so they are never clipped */
@@ -816,14 +856,14 @@
     }
 
     .item-icon {
-      width: 40px;
-      height: 40px;
-      border-radius: 12px;
+      width: 50px;
+      height: 50px;
+      border-radius: 14px;
       background: var(--paper-2);
       display: flex;
       align-items: center;
       justify-content: center;
-      font-size: 21px;
+      font-size: 29px;
       flex-shrink: 0;
     }
 
@@ -918,9 +958,11 @@
       color: var(--ink-soft);
     }
 
+    .order-ico { font-size: 24px; line-height: 1; vertical-align: -3px; }
+
     .order-ticket strong {
       display: block;
-      font-size: 15px;
+      font-size: 16px;
       font-weight: 800;
       color: var(--ink);
     }
@@ -933,13 +975,18 @@
     }
 
     .step-chip {
-      padding: 3px 9px;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 3px 10px 3px 9px;
       border-radius: 999px;
       font-size: 12px;
       font-weight: 700;
       background: var(--paper-2);
       color: var(--ink);
     }
+
+    .chip-ico { font-size: 17px; line-height: 1; }
 
     .step-chip.done {
       background: #d7ecd6;
@@ -1044,8 +1091,8 @@
       display: flex;
       align-items: center;
       gap: 9px;
-      min-height: 44px;
-      padding: 8px 10px 8px 12px;
+      min-height: 52px;
+      padding: 8px 10px 8px 11px;
       border-radius: 13px;
       border: 1.5px solid var(--line);
       background: var(--card);
@@ -1084,19 +1131,11 @@
       50% { box-shadow: 0 0 0 5px rgba(94, 139, 106, 0); }
     }
 
+    .ing-ico { flex: 0 0 auto; width: 30px; font-size: 25px; line-height: 1; text-align: center; }
+
     .ing-name { flex: 1 1 auto; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
-    .ing-key {
-      flex: 0 0 auto;
-      min-width: 20px;
-      padding: 1px 6px;
-      border-radius: 6px;
-      background: var(--paper-2);
-      color: var(--ink-soft);
-      font-size: 11px;
-      font-weight: 800;
-      text-align: center;
-    }
+    .ing-btn .kbd { flex: 0 0 auto; }
 
     .fine-print {
       margin: 0;
@@ -1217,10 +1256,11 @@
       display: inline-flex;
       align-items: center;
       gap: 5px;
-      height: 28px;
-      padding: 0 10px;
+      height: 32px;
+      padding: 0 11px;
       border-radius: 999px;
       background: var(--paper-2);
+      font-size: 16px;
       font-variant-numeric: tabular-nums;
     }
 
@@ -1424,9 +1464,8 @@
     #confirm-message { margin: 0; font-size: 14px; line-height: 1.5; color: var(--ink-soft); }
     .confirm-actions { display: flex; justify-content: center; gap: 10px; flex-wrap: wrap; margin-top: 4px; }
 
-    /* ---------- Mid-size windows: music / sound stay reachable in Shop › Settings ---------- */
     @media (max-width: 1040px) {
-      #btn-music, #btn-sound, .hud-sep { display: none; }
+      .hud-sep { display: none; }
       #hud { column-gap: 14px; }
     }
 
@@ -1435,6 +1474,7 @@
       .hud-btn { width: 34px; padding: 0; }
       .hud-btn .lbl { display: none; }
       #btn-open-toggle { width: auto; padding: 0 13px; }
+      #btn-tasks { padding: 0 12px; }
     }
 
     /* ---------- Narrow windows / phones ---------- */
@@ -1452,17 +1492,17 @@
 
       .hud-stats { gap: 10px; min-width: 0; overflow: hidden; }
       .stat { font-size: 13px; }
-      #hud-held { display: none; }
+      #hud-held, #btn-audio { display: none; }
+      /* Shorter button so the wallet still fits beside it */
+      .tasks-word, .tasks-chev { display: none; }
+      #btn-tasks { gap: 5px; padding: 0 8px 0 11px; }
+      #tasks-count { min-width: 26px; padding: 0 5px; }
 
       #hud-focus { justify-content: flex-start; height: 32px; }
       #ticket-rail { justify-content: flex-start; overflow-x: auto; scrollbar-width: none; }
-      .steps { font-size: 12px; gap: 3px; }
-      .step { gap: 4px; padding: 0 2px; }
-      .step + .step::before { width: 5px; margin-right: 3px; }
-      .step.now .s-body { gap: 5px; padding: 0 9px 0 6px; }
 
       #interact-prompt { height: 26px; padding: 0 9px 0 5px; font-size: 11px; gap: 5px; border-radius: 9px; }
-      #interact-prompt .keycap { width: 17px; height: 17px; font-size: 10px; }
+      #interact-prompt .kbd { min-width: 18px; height: 17px; padding: 0 4px; font-size: 10px; margin-bottom: 2px; box-shadow: 0 2px 0 var(--skirt); }
       #toast-area { bottom: 10px; }
       .toast { padding: 5px 11px; font-size: 11px; }
 
@@ -1484,6 +1524,14 @@
     .btn-text:focus-visible,
     #interact-prompt:focus-visible {
       outline: 3px solid #f0c98e;
+      outline-offset: 2px;
+    }
+
+    .modal-card .btn:focus-visible,
+    .modal-card .tab-btn:focus-visible,
+    .modal-card .ing-btn:focus-visible,
+    .modal-card .btn-text:focus-visible {
+      outline: 3px solid #c9772b;
       outline-offset: 2px;
     }
 
@@ -1522,14 +1570,24 @@
         <button class="hud-btn" id="btn-recipes" title="Recipe book (R)">📖 <span class="lbl">Recipes</span></button>
         <button class="hud-btn" id="btn-catalog" title="Shop: supplies and upgrades (Tab)">🛒 <span class="lbl">Shop</span></button>
         <span class="hud-sep" aria-hidden="true"></span>
-        <button class="hud-btn icon" id="btn-music" title="Music" aria-label="Music">
-          <svg viewBox="0 0 20 20" width="17" height="17" fill="currentColor" aria-hidden="true"><path d="M8 3.6v8.1a2.9 2.9 0 1 0 1.8 2.7V7.2l5-1.3v4.3a2.9 2.9 0 1 0 1.8 2.7V2.1a.6.6 0 0 0-.75-.58l-7.4 1.9A.6.6 0 0 0 8 3.6z"/></svg>
-        </button>
-        <button class="hud-btn icon" id="btn-sound" title="Sound effects" aria-label="Sound effects">
+        <button class="hud-btn icon" id="btn-audio" title="Sound: on" aria-label="Sound">
           <svg viewBox="0 0 20 20" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7.6h2.6L9.6 4v12l-4-3.6H3z" fill="currentColor"/><path d="M12.8 7.4a3.6 3.6 0 0 1 0 5.2M15 5.2a6.8 6.8 0 0 1 0 9.6"/></svg>
         </button>
         <span class="hud-sep" aria-hidden="true"></span>
-        <button class="btn btn-primary" id="btn-open-toggle">Open café</button>
+        <!-- Morning: the day's tasks drop down from this button, ending in "Open café" -->
+        <div id="tasks-wrap">
+          <button class="btn btn-primary" id="btn-tasks" aria-expanded="false" aria-controls="tasks-pop">
+            <span><span class="tasks-word">Daily </span>tasks</span> <span id="tasks-count">0/3</span>
+            <svg class="tasks-chev" viewBox="0 0 12 12" width="10" height="10" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 4.5 6 8l3.5-3.5"/></svg>
+          </button>
+          <div id="tasks-pop" role="group" aria-label="Daily tasks" hidden>
+            <ul id="tasks-list"></ul>
+            <button class="btn btn-primary" id="btn-open-cafe">Open café</button>
+            <p class="tasks-note">or flip the sign at the door</p>
+          </div>
+        </div>
+        <!-- Once open, this spot is the quiet "Close early" button -->
+        <button class="hud-btn" id="btn-open-toggle" hidden>Close early</button>
       </div>
     </div>
 
@@ -1541,7 +1599,7 @@
         <div id="toast-area"></div>
 
         <button id="interact-prompt" type="button">
-          <span class="keycap">E</span>
+          <span class="kbd">E</span>
           <span id="interact-label">Interact</span>
         </button>
 
@@ -1574,7 +1632,7 @@
                       <div class="pour-cursor" id="pour-cursor"></div>
                     </div>
                     <div class="pour-hint">Stop in the green for a Purrfect Pour and a bigger tip</div>
-                    <button class="btn btn-primary btn-block" id="btn-pour-finish">Pour · Space</button>
+                    <button class="btn btn-primary btn-block" id="btn-pour-finish">Pour <span class="kbd">Space</span></button>
                   </div>
                   <button class="btn-text" id="btn-brew-clear" title="Empties the cup. Ingredients already added are not returned.">Reset cup</button>
                 </div>
@@ -1677,7 +1735,7 @@
                 You're a calico cat who just inherited a little neighborhood café. Stock up each morning, brew to order, and grow the shop.
               </p>
               <div class="controls-grid">
-                <span class="keys"><span class="kbd">WASD</span> or click</span><span>Walk around</span>
+                <span class="keys"><span class="kbd">W</span><span class="kbd">A</span><span class="kbd">S</span><span class="kbd">D</span> or click</span><span>Walk around</span>
                 <span class="keys"><span class="kbd">E</span><span class="kbd">Space</span></span><span>Use what's glowing</span>
                 <span class="keys"><span class="kbd">R</span></span><span>Recipe book</span>
                 <span class="keys"><span class="kbd">Tab</span></span><span>Shop</span>
@@ -2629,8 +2687,111 @@
 
     const keys = {};
 
+    // --- Arrow keys choose among the buttons of whatever pop-up is open; Enter picks ---
+    const MENU_IDS = { brew: 'brew-modal', recipes: 'recipes-modal', catalog: 'catalog-modal', ledger: 'ledger-modal' };
+    const ARROW_DIRS = { arrowup: [0, -1], arrowdown: [0, 1], arrowleft: [-1, 0], arrowright: [1, 0] };
+    let menuNav = null;   // { root, key, index } while the keyboard is choosing; null otherwise
+
+    function openMenuRoot() {
+      if (isConfirmOpen()) return document.getElementById('confirm-modal');
+      return MENU_IDS[activeModal] ? document.getElementById(MENU_IDS[activeModal]) : null;
+    }
+
+    function menuOptions(root) {
+      return [...root.querySelectorAll('button')].filter(b =>
+        !b.disabled && !b.classList.contains('modal-close') && b.getClientRects().length > 0);
+    }
+
+    // A name for a button that survives the pop-up being redrawn
+    function optionKey(el) {
+      for (const a of ['id', 'data-ing', 'data-learn', 'data-order-food', 'data-order-merch', 'data-buy-upg', 'data-tab']) {
+        if (el.hasAttribute(a)) return `${a}=${el.getAttribute(a)}`;
+      }
+      return null;
+    }
+
+    function focusMenuOption(root, opts, target) {
+      target.focus();
+      target.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+      menuNav = { root, key: optionKey(target), index: opts.indexOf(target) };
+    }
+
+    // Where the keyboard starts in a pop-up. The brew bar starts among the ingredients:
+    // on the order's next step if there is one, otherwise on the first ingredient.
+    function startMenuOption(root, opts) {
+      const first = root.querySelector('.ing-btn.next:not(:disabled)') ||
+        root.querySelector('.ing-btn:not(:disabled)') ||
+        root.querySelector('.ledger-actions .btn-primary:not(:disabled)') ||
+        root.querySelector('#confirm-no');
+      return opts.includes(first) ? first : opts[0];
+    }
+
+    function moveMenuFocus(dir) {
+      const root = openMenuRoot();
+      if (!root) return;
+      const opts = menuOptions(root);
+      if (!opts.length) return;
+      const cur = document.activeElement;
+      if (!opts.includes(cur)) {
+        // First press: start on the most likely choice
+        focusMenuOption(root, opts, startMenuOption(root, opts));
+        return;
+      }
+      const c = cur.getBoundingClientRect();
+      const cx = c.left + c.width / 2, cy = c.top + c.height / 2;
+      const horiz = dir[0] !== 0;
+      let best = Infinity, target = null;      // nearest button in the same row / column
+      let best2 = Infinity, target2 = null;    // otherwise the nearest one roughly that way
+      for (const o of opts) {
+        if (o === cur) continue;
+        const r = o.getBoundingClientRect();
+        const ox = r.left + r.width / 2 - cx, oy = r.top + r.height / 2 - cy;
+        const along = ox * dir[0] + oy * dir[1];
+        if (along < 6) continue;                         // not in that direction
+        const across = Math.abs(ox * dir[1]) + Math.abs(oy * dir[0]);
+        const inLine = horiz
+          ? r.bottom > c.top + 2 && r.top < c.bottom - 2
+          : r.right > c.left + 2 && r.left < c.right - 2;
+        if (inLine && along < best) { best = along; target = o; }
+        if (horiz && along < across * 1.2) continue;     // sideways moves don't jump rows steeply
+        const score = along + across * 2.5;
+        if (score < best2) { best2 = score; target2 = o; }
+      }
+      target = target || target2;
+      if (target) focusMenuOption(root, opts, target);
+    }
+
+    // Pop-ups redraw their buttons after every choice; put the keyboard's place back
+    function restoreMenuFocus() {
+      if (!menuNav) return;
+      const root = openMenuRoot();
+      if (!root) { menuNav = null; return; }
+      const opts = menuOptions(root);
+      if (!opts.length || opts.includes(document.activeElement)) return;
+      const sameMenu = root === menuNav.root;
+      const target = (sameMenu && menuNav.key && opts.find(o => optionKey(o) === menuNav.key)) ||
+        (sameMenu ? opts[Math.min(menuNav.index, opts.length - 1)] : startMenuOption(root, opts));
+      focusMenuOption(root, opts, target);
+    }
+
+    const menuObserver = new MutationObserver(restoreMenuFocus);
+    [...Object.values(MENU_IDS), 'confirm-modal'].forEach(id => {
+      const el = document.getElementById(id);
+      menuObserver.observe(el, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'disabled'] });
+    });
+    // Using the mouse or a finger hands the choice back to the pointer
+    document.addEventListener('pointerdown', () => { menuNav = null; }, true);
+
     window.addEventListener('keydown', (e) => {
       const k = e.key.toLowerCase();
+
+      if (ARROW_DIRS[k] && openMenuRoot()) {
+        e.preventDefault();
+        moveMenuFocus(ARROW_DIRS[k]);
+        return;
+      }
+      // A held Enter must not buy or pour again and again
+      if (k === 'enter' && e.repeat && openMenuRoot()) { e.preventDefault(); return; }
 
       // The confirm dialog sits on top of everything: Escape cancels, and Tab / Enter / Space
       // are left alone so its two buttons work from the keyboard
@@ -2946,7 +3107,7 @@
       // Laptop
       const dLap = distToRect(STATIONS.laptop);
       if (dLap < 48) {
-        candidates.push({ dist: dLap, type: 'laptop', label: 'Open the shop' });
+        candidates.push({ dist: dLap, type: 'laptop', label: 'Buy supplies and upgrades' });
       }
 
       // Trash / Compost (if holding a drink or crate)
@@ -3006,7 +3167,7 @@
           candidates.push({ dist: dPastry - 18, type: 'stock_pastry', label: `Stock ${p.held.crate.label}` });
         } else {
           const totalPastries = Object.values(state.pastryStock).reduce((a, b) => a + b, 0);
-          candidates.push({ dist: dPastry + 10, type: 'inspect_pastry', label: `Pastry case · ${totalPastries} in stock` });
+          candidates.push({ dist: dPastry + 10, type: 'inspect_pastry', label: `Order more pastries · ${totalPastries} in stock` });
         }
       }
 
@@ -3019,7 +3180,7 @@
           candidates.push({ dist: dMerch - 18, type: 'stock_merch', label: `Stock ${p.held.crate.label}` });
         } else {
           const totalMerch = Object.values(state.merchStock).reduce((a, b) => a + b, 0);
-          candidates.push({ dist: dMerch + 10, type: 'inspect_merch', label: `Merch corner · ${totalMerch} in stock` });
+          candidates.push({ dist: dMerch + 10, type: 'inspect_merch', label: `Order more merch · ${totalMerch} in stock` });
         }
       }
 
@@ -3188,6 +3349,7 @@
       state.player.y = 3.1 * TILE;
       state.player.held = null;
       state.player.walkTarget = null;
+      setTasksOpen(false);
       if (state.barStock.beans < 2 && state.coins < 16) {
         state.barStock.beans += 5;
         state.barStock.milk += 4;
@@ -3802,11 +3964,11 @@
       if (targetRec) {
         const chips = targetRec.steps.map((sId, idx) => {
           const done = brewState.steps[idx] === sId;
-          return `<span class="step-chip ${done ? 'done' : ''}">${done ? '✓' : idx + 1} ${INGREDIENTS[sId].icon} ${INGREDIENTS[sId].name}</span>`;
+          return `<span class="step-chip ${done ? 'done' : ''}">${done ? '✓' : idx + 1} <span class="chip-ico">${INGREDIENTS[sId].icon}</span> ${INGREDIENTS[sId].name}</span>`;
         }).join('');
         ticket.innerHTML = `
           <small>Order · $${targetRec.price}</small>
-          <strong>${targetRec.icon} ${targetRec.name}</strong>
+          <strong><span class="order-ico">${targetRec.icon}</span> ${targetRec.name}</strong>
           <div class="step-chips">${chips}</div>
         `;
       } else {
@@ -3873,8 +4035,9 @@
         const hintCls = `${usedByLearned.has(ing.id) ? '' : 'unused'} ${ing.id === nextIng ? 'next' : ''}`;
         return `
           <button class="ing-btn ${hintCls}" data-ing="${ing.id}" ${disabled ? 'disabled' : ''}>
-            <span class="ing-name">${ing.icon} ${ing.name}</span>
-            <span class="ing-key">${ing.key}</span>
+            <span class="ing-ico" aria-hidden="true">${ing.icon}</span>
+            <span class="ing-name">${ing.name}</span>
+            <span class="kbd" title="Press ${ing.key}">${ing.key}</span>
           </button>
         `;
       }).join('');
@@ -3897,7 +4060,7 @@
       grid.innerHTML = RECIPES.map(r => {
         const unlocked = state.unlockedRecipes.includes(r.id);
         const stepsTxt = r.steps
-          .map((s, i) => `<span>${INGREDIENTS[s].icon} ${INGREDIENTS[s].name}${i < r.steps.length - 1 ? '<span class="arrow">›</span>' : ''}</span>`)
+          .map((s, i) => `<span><span class="chip-ico">${INGREDIENTS[s].icon}</span> ${INGREDIENTS[s].name}${i < r.steps.length - 1 ? '<span class="arrow">›</span>' : ''}</span>`)
           .join('');
         const canAfford = state.coins >= r.unlockCost;
         return `
@@ -4140,26 +4303,22 @@
         });
 
       } else {
-        const musicOn = CozyMusic.isEnabled();
-        const soundOn = SoundFX.isEnabled();
+        const soundOn = audioOn();
         content.innerHTML = `
           <div class="section-label"><span>Controls</span></div>
           <div class="controls-grid" style="margin-top:-6px;">
-            <span class="keys"><span class="kbd">WASD</span> or click</span><span>Walk around</span>
+            <span class="keys"><span class="kbd">W</span><span class="kbd">A</span><span class="kbd">S</span><span class="kbd">D</span> or click</span><span>Walk around</span>
             <span class="keys"><span class="kbd">E</span><span class="kbd">Space</span></span><span>Use what's glowing: carry, stock, brew, ring up, sweep</span>
             <span class="keys"><span class="kbd">R</span></span><span>Recipe book</span>
             <span class="keys"><span class="kbd">Tab</span></span><span>Shop</span>
             <span class="keys"><span class="kbd">M</span></span><span>Meow</span>
+            <span class="keys"><span class="kbd">↑</span><span class="kbd">↓</span><span class="kbd">←</span><span class="kbd">→</span><span class="kbd">Enter</span></span><span>Choose in pop-ups (number keys also add ingredients)</span>
           </div>
           <div class="section-label"><span>Sound & save</span></div>
           <div class="shop-card" style="margin-top:-6px;">
             <div class="setting-row">
-              <span>Music</span>
-              <button class="btn" id="set-music" aria-pressed="${musicOn}">${musicOn ? 'On' : 'Off'}</button>
-            </div>
-            <div class="setting-row">
-              <span>Sound effects</span>
-              <button class="btn" id="set-sound" aria-pressed="${soundOn}">${soundOn ? 'On' : 'Off'}</button>
+              <span>Sound<small>Music and sound effects.</small></span>
+              <button class="btn" id="set-sound" aria-pressed="${soundOn}">${soundOn ? 'On' : 'Muted'}</button>
             </div>
             <div class="setting-row">
               <span>Saved game<small>Your café saves itself in this browser.</small></span>
@@ -4167,8 +4326,7 @@
             </div>
           </div>
         `;
-        document.getElementById('set-music').addEventListener('click', () => { toggleMusicPref(); renderCatalogModal(); });
-        document.getElementById('set-sound').addEventListener('click', () => { toggleSoundPref(); renderCatalogModal(); });
+        document.getElementById('set-sound').addEventListener('click', () => { toggleAudioPref(); renderCatalogModal(); });
         document.getElementById('btn-reset-save').addEventListener('click', () => {
           openConfirm(
             'Start a brand new café?',
@@ -4307,9 +4465,6 @@
         phaseEl.title = 'The clock starts when you open. Take your time setting up.';
         phaseText.textContent = 'Morning prep';
         dayFill.style.width = '0%';
-        openBtn.textContent = 'Open café';
-        openBtn.className = 'btn btn-primary';
-        openBtn.disabled = false;
       } else if (state.phase === 'open') {
         phaseEl.className = 'stat phase-open';
         phaseEl.title = 'Open until 6:00 PM';
@@ -4340,33 +4495,67 @@
       }
 
       renderTickets();
+      renderDailyTasks();
     }
 
-    // Morning prep as four labelled steps, the same four jobs the original checklist had
-    // (reads game state, changes nothing). The first job not yet done is the one to do now.
-    function getPrepSteps() {
+    // The morning's tasks, the same jobs the original checklist had (reads game state,
+    // changes nothing). The first one not yet done is marked as the one to do now.
+    function getDailyTasks() {
       const held = state.player.held;
       const crates = state.crates.length;
       const messes = state.messes.length;
       const totalFood = Object.values(state.pastryStock).reduce((a, b) => a + b, 0);
       const carrying = !!(held && held.type === 'crate');
 
-      let crateHint;
+      let crateText;
       if (carrying) {
         const where = held.crate.kind === 'bar' ? 'brew bar' : held.crate.kind === 'merch' ? 'merch corner' : 'pastry case';
-        crateHint = `Carry it to the <b>${where}</b>`;
+        crateText = `Carry the crate to the <b>${where}</b>`;
       } else {
-        crateHint = crates === 1 ? 'Pick up the crate on the <b>delivery mat</b>' : `Unpack ${crates} crates from the <b>delivery mat</b>`;
+        crateText = crates === 1 ? 'Unpack the crate on the <b>delivery mat</b>' : `Unpack ${crates} crates from the <b>delivery mat</b>`;
       }
 
-      const steps = [
-        { name: 'Crates', done: crates === 0 && !carrying, hint: crateHint },
-        { name: 'Tidy', done: messes === 0, hint: messes === 1 ? 'Sweep up the <b>mess</b>' : `Sweep up ${messes} <b>messes</b>` },
-        { name: 'Pastries', done: totalFood > 0, hint: 'Order some in the <b>Shop</b>' },
-        { name: 'Open', done: false, hint: 'All set — press <b>Open café</b>' },
+      const tasks = [
+        { done: crates === 0 && !carrying, text: crateText, doneText: 'Delivery crates unpacked' },
+        { done: messes === 0, text: messes === 1 ? 'Sweep up the <b>mess</b> on the floor' : `Sweep up ${messes} <b>messes</b>`, doneText: 'Floor is clean' },
+        { done: totalFood > 0, text: 'Order pastries in the <b>Shop</b>', doneText: 'Pastry case stocked' },
       ];
-      const now = steps.findIndex(st => !st.done);
-      return steps.map((st, idx) => ({ ...st, now: idx === now }));
+      const now = tasks.findIndex(tk => !tk.done);
+      return tasks.map((tk, idx) => ({ ...tk, now: idx === now }));
+    }
+
+    // The Daily tasks button and its drop-down. Shown in the morning only; once the café
+    // is open the same spot holds "Close early".
+    let tasksOpen = false;
+    let lastTasksHTML = null;
+
+    function setTasksOpen(open) {
+      tasksOpen = !!open;
+      document.getElementById('tasks-pop').hidden = !tasksOpen;
+      document.getElementById('btn-tasks').setAttribute('aria-expanded', String(tasksOpen));
+    }
+
+    function renderDailyTasks() {
+      const wrap = document.getElementById('tasks-wrap');
+      const prep = state.phase === 'prep';
+      wrap.hidden = !prep;
+      document.getElementById('btn-open-toggle').hidden = prep;
+      if (!prep) return;
+
+      const tasks = getDailyTasks();
+      const doneCount = tasks.filter(tk => tk.done).length;
+      const allDone = doneCount === tasks.length;
+      const html = tasks.map(tk =>
+        `<li class="${tk.done ? 'done' : tk.now ? 'now' : ''}"><i class="t-mark">${tk.done ? '✓' : ''}</i><span>${tk.done ? tk.doneText : tk.text}</span></li>`
+      ).join('');
+      if (html !== lastTasksHTML) {
+        document.getElementById('tasks-list').innerHTML = html;
+        lastTasksHTML = html;
+        const btn = document.getElementById('btn-tasks');
+        btn.classList.toggle('all-done', allDone);
+        btn.title = allDone ? 'Daily tasks: all done, ready to open' : `Daily tasks: ${doneCount} of ${tasks.length} done`;
+        document.getElementById('tasks-count').textContent = allDone ? '✓' : `${doneCount}/${tasks.length}`;
+      }
     }
 
     // The middle of the HUD: the next prep task in the morning, the queue as order tickets
@@ -4375,13 +4564,7 @@
       const rail = document.getElementById('ticket-rail');
       let html = '';
       if (state.phase === 'prep') {
-        const plain = (h) => h.replace(/<[^>]+>/g, '');
-        html = `<span class="steps" role="list" aria-label="Morning prep">${getPrepSteps().map(st => {
-          if (st.now) {
-            return `<span class="step now" role="listitem" title="Next: ${plain(st.hint)}"><span class="s-body"><i class="s-mark"></i><span class="s-name">${st.name}</span><span class="s-hint">${st.hint}</span></span></span>`;
-          }
-          return `<span class="step ${st.done ? 'done' : ''}" role="listitem" title="${st.name}: ${st.done ? 'done' : 'to do'}"><i class="s-mark">${st.done ? '✓' : ''}</i>${st.name}</span>`;
-        }).join('')}</span>`;
+        html = '';   // the morning's jobs live under the Daily tasks button
       } else if (state.phase === 'ledger') {
         html = '';
       } else {
@@ -5384,10 +5567,6 @@
       R(jar + 1, base - 13, 1, 12, 'rgba(255, 255, 255, 0.70)');
       edge(jar, base - 14, 10, 14, 'rgba(74, 62, 54, 0.70)', 1);
 
-      // Holding a barista crate? The bar asks for it.
-      if (state.player.held && state.player.held.type === 'crate' && state.player.held.crate.kind === 'bar') {
-        drawPulseOutline(bb.x - 4, topY - 8, bb.w + 6, bb.h + LIFT + 10, '#ffe57f', t);
-      }
     }
 
     function drawPastry(id, cx, cy, color) {
@@ -5497,10 +5676,6 @@
       R(gx + gw - 2, gy, 2, ps.h + GLASS, '#8fa3aa');
       R(gx + 2, gy + 2, 1, ps.h + GLASS - 2, 'rgba(255, 255, 255, 0.6)');
       R(gx, faceY - 1, gw, 1, '#8fa3aa');
-
-      if (state.player.held && state.player.held.type === 'crate' && state.player.held.crate.kind === 'food') {
-        drawPulseOutline(ps.x - 5, gy - 4, ps.w + 10, ps.h + LIFT + GLASS + 8, '#ffe57f', t);
-      }
     }
 
     function drawMerchItem(id, cx, base, color) {
@@ -5606,10 +5781,6 @@
           ctx.fillText(`×${count}`, mc.x + mc.w - 18.5, base + 12);
         }
       });
-
-      if (state.player.held && state.player.held.type === 'crate' && state.player.held.crate.kind === 'merch') {
-        drawPulseOutline(mc.x - 5, topY - 3, mc.w + 10, mc.h + LIFT + 6, '#8effb3', t);
-      }
     }
 
     // ---- Open / Closed board standing by the door ----
@@ -5630,7 +5801,7 @@
       ctx.font = `bold 11px ${CANVAS_FONT}`;
       ctx.textAlign = 'center';
       ctx.fillText(isOpen ? 'OPEN' : 'CLOSED', bx + 27, by + 17);
-      if (state.phase === 'prep') drawPulseOutline(bx - 3, by - 3, 60, 32, '#a7f0a3', t);
+      if (state.phase === 'prep' && !getDeliveryRect()) drawPulseOutline(bx - 3, by - 3, 60, 32, '#a7f0a3', t);
     }
 
     // ---- Tables and chairs ----
@@ -5987,9 +6158,9 @@
 
       // Carried item
       if (c.carriedItem) {
-        ctx.font = `14px ${CANVAS_FONT}`;
+        ctx.font = `18px ${CANVAS_FONT}`;
         ctx.textAlign = 'center';
-        ctx.fillText(c.carriedItem.icon, x + 13, y + 3);
+        ctx.fillText(c.carriedItem.icon, x + 14, y + 4);
       }
 
       // Order / Checkout speech bubble when in queue
@@ -5997,22 +6168,22 @@
         // The bubble jitters once patience is in the red, so it reads without colour alone
         const worried = c.patience / c.maxPatience <= 0.2;
         const bx = x + (worried && !reducedMotion ? Math.sin(t * 26) * 1.6 : 0);
-        const by = hy - 28 + Math.sin(t * 4) * 2;
-        drawRoundedRect(bx - 18, by - 14, 36, 26, 8, '#fffdf7', '#6c4932', 2);
-        ctx.font = `15px ${CANVAS_FONT}`;
+        const by = hy - 33 + Math.sin(t * 4) * 2;
+        drawRoundedRect(bx - 22, by - 18, 44, 34, 10, '#fffdf7', '#6c4932', 2);
+        ctx.font = `22px ${CANVAS_FONT}`;
         ctx.textAlign = 'center';
         if (c.intent === 'coffee') {
           const r = RECIPES.find(rr => rr.id === c.wantedRecipeId);
-          ctx.fillText(r ? r.icon : '☕', bx, by + 5);
+          ctx.fillText(r ? r.icon : '☕', bx, by + 7);
         } else if (c.carriedItem) {
-          ctx.fillText(c.carriedItem.icon, bx, by + 5);
+          ctx.fillText(c.carriedItem.icon, bx, by + 7);
         }
         // Subtle patience bar under bubble
         const pct = Math.max(0, c.patience / c.maxPatience);
         ctx.fillStyle = '#e5d4bc';
-        ctx.fillRect(bx - 14, by + 14, 28, 4);
+        ctx.fillRect(bx - 17, by + 18, 34, 4);
         ctx.fillStyle = pct > 0.45 ? '#6ba86b' : pct > 0.2 ? '#e0a545' : '#cf5c4c';
-        ctx.fillRect(bx - 14, by + 14, Math.round(28 * pct), 4);
+        ctx.fillRect(bx - 17, by + 18, Math.round(34 * pct), 4);
       } else if (c.emoteTimer > 0 && c.emote) {
         ctx.font = `bold 16px ${CANVAS_FONT}`;
         ctx.textAlign = 'center';
@@ -6195,10 +6366,64 @@
       return byType[target.type] || null;
     }
 
+    // While the cat carries a crate, the one place it belongs is the only thing lit up:
+    // the brew bar for a barista crate, the pastry case for food, the merch corner for merch.
+    function getDeliveryRect() {
+      const held = state.player.held;
+      if (!held || held.type !== 'crate') return null;
+      const S = STATIONS;
+      if (held.crate.kind === 'bar') return { x: S.brewBar.x - 4, y: S.brewBar.y - LIFT - 8, w: S.brewBar.w + 6, h: S.brewBar.h + LIFT + 10 };
+      if (held.crate.kind === 'food') return { x: S.pastry.x - 5, y: S.pastry.y - LIFT - 13, w: S.pastry.w + 10, h: S.pastry.h + LIFT + 17 };
+      if (held.crate.kind === 'merch') return { x: S.merch.x - 5, y: S.merch.y - LIFT - 3, w: S.merch.w + 10, h: S.merch.h + LIFT + 6 };
+      return null;
+    }
+
+    function drawDeliveryTarget(t) {
+      if (activeModal) return;
+      const a = getDeliveryRect();
+      if (!a) return;
+      const wave = reducedMotion ? 0.5 : 0.5 + Math.sin(t * 4.5) * 0.5;   // 0..1
+
+      ctx.save();
+      // warm wash so the whole station reads as "here"
+      ctx.globalAlpha = 0.10 + wave * 0.10;
+      ctx.fillStyle = '#ffe07a';
+      ctx.beginPath();
+      ctx.roundRect(a.x, a.y, a.w, a.h, 10);
+      ctx.fill();
+      // glowing outline
+      ctx.globalAlpha = 0.75 + wave * 0.25;
+      ctx.strokeStyle = '#ffd95e';
+      ctx.lineWidth = 3.5;
+      ctx.shadowColor = 'rgba(255, 214, 92, 0.95)';
+      ctx.shadowBlur = 10 + wave * 8;
+      ctx.stroke();
+      ctx.restore();
+
+      // A bobbing arrow above it, until the cat is close enough for the tooltip to take over
+      if (nearTarget && String(nearTarget.type).startsWith('stock_')) return;
+      const ax = a.x + a.w / 2;
+      const ay = Math.max(30, a.y - 12) + (reducedMotion ? 0 : Math.sin(t * 5) * 3.5);
+      ctx.save();
+      ctx.beginPath();
+      ctx.moveTo(ax - 9, ay - 12);
+      ctx.lineTo(ax + 9, ay - 12);
+      ctx.lineTo(ax, ay);
+      ctx.closePath();
+      ctx.fillStyle = '#ffd95e';
+      ctx.strokeStyle = '#5a3a22';
+      ctx.lineWidth = 2;
+      ctx.lineJoin = 'round';
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+    }
+
     // A soft glow around what E / Space will act on. The tooltip beside it says what
     // that is, so nothing else needs to float over the scene.
     function drawInteractHighlight(t) {
       if (activeModal) return;
+      if (getDeliveryRect()) return;   // carrying a crate: only its destination is highlighted
       const a = getInteractAnchor(nearTarget);
       if (!a) return;
       const pulse = reducedMotion ? 0.8 : 0.62 + Math.sin(t * 4) * 0.22;
@@ -6262,6 +6487,7 @@
       ctx.fillStyle = vg;
       ctx.fillRect(0, 0, W, H);
 
+      drawDeliveryTarget(t);
       drawInteractHighlight(t);
       drawParticlesAndPopups();
 
@@ -6473,33 +6699,39 @@
     document.getElementById('btn-recipes').addEventListener('click', openRecipesModal);
     document.getElementById('btn-catalog').addEventListener('click', () => openCatalogModal('supplies'));
     document.getElementById('btn-open-toggle').addEventListener('click', toggleCafeOpen);
+    // One switch for all audio: music and sound effects go on and off together
+    function audioOn() { return CozyMusic.isEnabled() || SoundFX.isEnabled(); }
+
     function syncAudioButtons() {
-      const musicBtn = document.getElementById('btn-music');
-      const soundBtn = document.getElementById('btn-sound');
-      const musicOn = CozyMusic.isEnabled();
-      const soundOn = SoundFX.isEnabled();
-      musicBtn.classList.toggle('off', !musicOn);
-      musicBtn.setAttribute('aria-pressed', String(musicOn));
-      musicBtn.title = musicOn ? 'Music: on' : 'Music: off';
-      soundBtn.classList.toggle('off', !soundOn);
-      soundBtn.setAttribute('aria-pressed', String(soundOn));
-      soundBtn.title = soundOn ? 'Sound effects: on' : 'Sound effects: off';
+      const btn = document.getElementById('btn-audio');
+      const on = audioOn();
+      btn.classList.toggle('off', !on);
+      btn.setAttribute('aria-pressed', String(on));
+      btn.title = on ? 'Sound: on (music and effects)' : 'Sound: muted';
     }
 
-    function toggleMusicPref() {
-      uiPrefs.music = CozyMusic.toggle();
+    function toggleAudioPref() {
+      const on = !audioOn();
+      if (CozyMusic.isEnabled() !== on) CozyMusic.toggle();
+      if (SoundFX.isEnabled() !== on) SoundFX.toggle();
+      uiPrefs.music = on;
+      uiPrefs.sound = on;
       saveUIPrefs();
       syncAudioButtons();
     }
 
-    function toggleSoundPref() {
-      uiPrefs.sound = SoundFX.toggle();
-      saveUIPrefs();
-      syncAudioButtons();
-    }
+    document.getElementById('btn-audio').addEventListener('click', toggleAudioPref);
 
-    document.getElementById('btn-music').addEventListener('click', toggleMusicPref);
-    document.getElementById('btn-sound').addEventListener('click', toggleSoundPref);
+    // Daily tasks: the button folds the list open and shut; the list's last row opens the café
+    document.getElementById('btn-tasks').addEventListener('click', (e) => {
+      setTasksOpen(!tasksOpen);
+      e.currentTarget.blur();   // so Space goes to the cat, not back to this button
+    });
+    document.getElementById('btn-open-cafe').addEventListener('click', (e) => {
+      e.currentTarget.blur();
+      setTasksOpen(false);
+      toggleCafeOpen();
+    });
     document.getElementById('interact-prompt').addEventListener('click', performInteract);
 
     // Soft click for menu buttons (ingredient buttons already have their own pour sound)
@@ -6548,6 +6780,8 @@
 
     // Boot!
     loadUIPrefs();
+    // Older saves kept music and sound apart; if either was off, start muted
+    uiPrefs.music = uiPrefs.sound = uiPrefs.music && uiPrefs.sound;
     SoundFX.setEnabled(uiPrefs.sound);
     CozyMusic.setEnabled(uiPrefs.music);
     syncAudioButtons();
@@ -6556,6 +6790,9 @@
     if (loaded) {
       document.getElementById('btn-start-game').textContent = `Continue Day ${state.day}`;
     }
+    // A brand-new café starts with the task list open, so a first-time player sees what to do.
+    // Not on phones, where the list would cover most of the café.
+    setTasksOpen(!state.tutorialFlags.openedOnce && window.innerWidth > 760);
     layoutFrame();
     updateHUD();
     requestAnimationFrame(loop);
