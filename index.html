@@ -71,7 +71,7 @@
     }
 
     /* ---------- HUD: one quiet line above the café, no box of its own ----------
-       Left: day, clock, wallet, rating. Middle: the one thing to do right now
+       Left: day, clock, wallet (the café rating is on the day report). Middle: the one thing to do right now
        (next prep task, or the guests' orders). Right: menus and the day's main action. */
     #hud {
       width: max(var(--frame-w), min(100%, 720px));
@@ -188,8 +188,6 @@
       100% { transform: scale(1); }
     }
 
-    #hud-stars { color: var(--cream-soft); }
-
     #hud-held {
       height: 30px;
       padding: 0 11px;
@@ -246,31 +244,69 @@
       background: rgba(255, 244, 225, 0.14);
     }
 
-    /* Middle of the HUD — next prep task */
-    .objective {
-      display: inline-flex;
+    /* Middle of the HUD — the morning's four jobs as labelled steps.
+       Done ones are ticked, the one to do now is a pill with its instruction. */
+    .steps {
+      display: flex;
       align-items: center;
-      gap: 10px;
+      gap: 6px;
       min-width: 0;
+      max-width: 100%;
       font-size: 13px;
       font-weight: 600;
-      color: var(--cream);
       white-space: nowrap;
     }
 
-    .obj-pips { display: inline-flex; gap: 4px; flex: 0 0 auto; }
-
-    .obj-pips i {
-      width: 7px;
-      height: 7px;
-      border-radius: 50%;
-      background: rgba(255, 244, 225, 0.22);
+    .step {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      flex: 0 0 auto;
+      height: 28px;
+      padding: 0 4px;
+      color: var(--cream-soft);
     }
 
-    .obj-pips i.on { background: #8fd19a; }
+    .step + .step::before {
+      content: "";
+      width: 10px;
+      height: 1px;
+      margin-right: 6px;
+      background: rgba(255, 244, 225, 0.2);
+    }
 
-    .obj-text { overflow: hidden; text-overflow: ellipsis; }
-    .obj-text b { font-weight: 800; color: var(--gold); }
+    .s-mark {
+      display: inline-grid;
+      place-items: center;
+      flex: 0 0 auto;
+      width: 15px;
+      height: 15px;
+      border-radius: 50%;
+      border: 1.5px solid rgba(255, 244, 225, 0.32);
+      font-size: 9px;
+      font-weight: 900;
+      font-style: normal;
+      line-height: 1;
+    }
+
+    .step.done { color: rgba(246, 232, 210, 0.78); }
+    .step.done .s-mark { border-color: #8fd19a; background: #8fd19a; color: #1f3326; }
+
+    .step.now { flex: 0 1 auto; min-width: 0; padding: 0; color: var(--cream); }
+    .step.now .s-body {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      min-width: 0;
+      height: 28px;
+      padding: 0 11px 0 7px;
+      border-radius: 999px;
+      background: var(--glass-hover);
+    }
+    .step.now .s-mark { border-color: var(--gold); box-shadow: inset 0 0 0 3px rgba(38, 26, 21, 0.9); background: var(--gold); }
+    .step.now .s-name { font-weight: 800; }
+    .s-hint { min-width: 0; overflow: hidden; text-overflow: ellipsis; color: var(--cream-soft); font-weight: 600; }
+    .s-hint b { font-weight: 800; color: var(--gold); }
 
     .focus-note {
       font-size: 13px;
@@ -459,7 +495,7 @@
 
     /* The only two things that float over the café: what E does, and short messages */
     /* Action tooltip: sits right above the thing E / Space will act on (placed every frame).
-       10% see-through, because it is allowed to overlap the cat. */
+       10% see-through, so the cat still shows where the two partly overlap. */
     #interact-prompt {
       position: absolute;
       left: 0;
@@ -1416,10 +1452,14 @@
 
       .hud-stats { gap: 10px; min-width: 0; overflow: hidden; }
       .stat { font-size: 13px; }
-      #hud-stars, #hud-held { display: none; }
+      #hud-held { display: none; }
 
       #hud-focus { justify-content: flex-start; height: 32px; }
       #ticket-rail { justify-content: flex-start; overflow-x: auto; scrollbar-width: none; }
+      .steps { font-size: 12px; gap: 3px; }
+      .step { gap: 4px; padding: 0 2px; }
+      .step + .step::before { width: 5px; margin-right: 3px; }
+      .step.now .s-body { gap: 5px; padding: 0 9px 0 6px; }
 
       #interact-prompt { height: 26px; padding: 0 9px 0 5px; font-size: 11px; gap: 5px; border-radius: 9px; }
       #interact-prompt .keycap { width: 17px; height: 17px; font-size: 10px; }
@@ -1471,7 +1511,6 @@
           <span class="day-bar"><span id="day-bar-fill"></span></span>
         </span>
         <span class="stat" id="hud-coins" title="Wallet">🪙 $45</span>
-        <span class="stat" id="hud-stars" title="Café rating">★ 1.0</span>
         <span class="stat" id="hud-held" title="In your paws" hidden></span>
       </div>
 
@@ -4258,7 +4297,6 @@
       if (shownCoins === null) {
         document.getElementById('hud-coins').textContent = `🪙 $${state.coins}`;
       }
-      document.getElementById('hud-stars').textContent = `★ ${getStarRating().toFixed(1)}`;
 
       const phaseEl = document.getElementById('hud-phase');
       const phaseText = document.getElementById('hud-phase-text');
@@ -4296,7 +4334,6 @@
       const held = state.player.held;
       const heldDrink = held && held.type === 'drink' ? RECIPES.find(x => x.id === held.recipeId) : null;
       heldEl.hidden = !heldDrink;
-      document.getElementById('hud-stars').hidden = !!heldDrink;
       if (heldDrink) {
         heldEl.textContent = `${heldDrink.icon} ${heldDrink.name}${held.quality === 'perfect' ? ' ✨' : ''}`;
         heldEl.title = held.quality === 'perfect' ? 'In your paws: a Purrfect Pour' : 'In your paws';
@@ -4305,29 +4342,31 @@
       renderTickets();
     }
 
-    // Morning prep, as one "do this next" line (reads game state, changes nothing)
-    function getPrepObjective() {
+    // Morning prep as four labelled steps, the same four jobs the original checklist had
+    // (reads game state, changes nothing). The first job not yet done is the one to do now.
+    function getPrepSteps() {
       const held = state.player.held;
       const crates = state.crates.length;
       const messes = state.messes.length;
       const totalFood = Object.values(state.pastryStock).reduce((a, b) => a + b, 0);
       const carrying = !!(held && held.type === 'crate');
-      const done = [crates === 0 && !carrying, messes === 0, totalFood > 0, false];
 
-      let text;
+      let crateHint;
       if (carrying) {
         const where = held.crate.kind === 'bar' ? 'brew bar' : held.crate.kind === 'merch' ? 'merch corner' : 'pastry case';
-        text = `Carry the crate to the <b>${where}</b>`;
-      } else if (crates > 0) {
-        text = crates === 1 ? 'Pick up the crate on the <b>delivery mat</b>' : `Unpack ${crates} crates from the <b>delivery mat</b>`;
-      } else if (messes > 0) {
-        text = messes === 1 ? 'Sweep up the <b>mess</b> on the floor' : `Sweep up ${messes} <b>messes</b>`;
-      } else if (totalFood === 0) {
-        text = 'Order pastries in the <b>Shop</b>';
+        crateHint = `Carry it to the <b>${where}</b>`;
       } else {
-        text = 'All set — <b>open the café</b> when you\'re ready';
+        crateHint = crates === 1 ? 'Pick up the crate on the <b>delivery mat</b>' : `Unpack ${crates} crates from the <b>delivery mat</b>`;
       }
-      return { text, done };
+
+      const steps = [
+        { name: 'Crates', done: crates === 0 && !carrying, hint: crateHint },
+        { name: 'Tidy', done: messes === 0, hint: messes === 1 ? 'Sweep up the <b>mess</b>' : `Sweep up ${messes} <b>messes</b>` },
+        { name: 'Pastries', done: totalFood > 0, hint: 'Order some in the <b>Shop</b>' },
+        { name: 'Open', done: false, hint: 'All set — press <b>Open café</b>' },
+      ];
+      const now = steps.findIndex(st => !st.done);
+      return steps.map((st, idx) => ({ ...st, now: idx === now }));
     }
 
     // The middle of the HUD: the next prep task in the morning, the queue as order tickets
@@ -4336,12 +4375,13 @@
       const rail = document.getElementById('ticket-rail');
       let html = '';
       if (state.phase === 'prep') {
-        const o = getPrepObjective();
-        html = `
-          <span class="objective">
-            <span class="obj-pips" title="Morning prep: ${o.done.filter(Boolean).length} of ${o.done.length} done">${o.done.map((_, i) => `<i class="${i < o.done.filter(Boolean).length ? 'on' : ''}"></i>`).join('')}</span>
-            <span class="obj-text">${o.text}</span>
-          </span>`;
+        const plain = (h) => h.replace(/<[^>]+>/g, '');
+        html = `<span class="steps" role="list" aria-label="Morning prep">${getPrepSteps().map(st => {
+          if (st.now) {
+            return `<span class="step now" role="listitem" title="Next: ${plain(st.hint)}"><span class="s-body"><i class="s-mark"></i><span class="s-name">${st.name}</span><span class="s-hint">${st.hint}</span></span></span>`;
+          }
+          return `<span class="step ${st.done ? 'done' : ''}" role="listitem" title="${st.name}: ${st.done ? 'done' : 'to do'}"><i class="s-mark">${st.done ? '✓' : ''}</i>${st.name}</span>`;
+        }).join('')}</span>`;
       } else if (state.phase === 'ledger') {
         html = '';
       } else {
@@ -6253,7 +6293,7 @@
     // so it can be tapped too. It only reads the game state; it never changes it.
     const promptEl = document.getElementById('interact-prompt');
     const promptLabelEl = document.getElementById('interact-label');
-    const promptState = { shown: false, text: '', w: 0, h: 0, frameW: 0, below: false };
+    const promptState = { shown: false, text: '', w: 0, h: 0, frameW: 0, below: false, dodge: 0, dodging: false, at: 0 };
 
     function placeInteractPrompt(target) {
       const a = target ? getInteractAnchor(target) : null;
@@ -6268,12 +6308,15 @@
 
       const frameW = canvas.clientWidth, frameH = canvas.clientHeight;
       if (frameW < 2) return;
+      let snap = false;                     // a label that just appeared goes straight to its place
       if (!promptState.shown) {
         promptEl.style.display = 'inline-flex';
         promptState.shown = true;
+        snap = true;
       }
       if (promptState.text !== target.label || promptState.frameW !== frameW) {
         const fresh = promptState.text !== target.label;
+        snap = true;
         promptState.text = target.label;
         promptState.frameW = frameW;
         promptLabelEl.textContent = target.label;
@@ -6293,8 +6336,6 @@
       const aTop = (a.r ? a.y - a.r : a.y) * s;
       const aBottom = (a.r ? a.y + a.r : a.y + a.h) * s;
 
-      // It stays put above its object. If the cat walks under it, the label simply
-      // overlaps the cat; it is slightly see-through so the cat still shows.
       const left = Math.max(6, Math.min(frameW - w - 6, cx - w / 2));
       let top = aTop - gap - h;
 
@@ -6304,6 +6345,36 @@
         below = true;
         top = Math.min(aBottom + gap, frameH - h - 6);
       }
+
+      // It stays put while the cat is merely nearby. Only when the cat stands right under it
+      // (the cat's middle is within the label's own width) does it slide clear of the cat,
+      // and it slides back when the cat steps aside. A little slack on the way out stops it
+      // from flickering at the edge.
+      const p = state.player;
+      const carrying = p.held && p.held.type === 'crate';
+      const catX = p.x * s;
+      const catTop = (p.y - (carrying ? 62 : 42)) * s;
+      const catBottom = (p.y + 18) * s;
+      const reach = w / 2 + (promptState.dodging ? 10 : 0);
+      let dodge = 0;
+      if (Math.abs(catX - (left + w / 2)) < reach && top < catBottom && top + h + gap > catTop) {
+        if (!below) {
+          const lifted = catTop - gap - h;
+          if (lifted >= 4) dodge = Math.min(0, lifted - top);
+        } else {
+          const dropped = catBottom + gap;
+          if (dropped + h <= frameH - 6) dodge = Math.max(0, dropped - top);
+        }
+      }
+      promptState.dodging = dodge !== 0;
+
+      const nowMs = performance.now();
+      const dtP = Math.min(0.05, (nowMs - (promptState.at || nowMs)) / 1000);
+      promptState.at = nowMs;
+      if (snap || reducedMotion) promptState.dodge = dodge;
+      else promptState.dodge += (dodge - promptState.dodge) * Math.min(1, dtP * 16);
+      if (Math.abs(dodge - promptState.dodge) < 0.4) promptState.dodge = dodge;
+      top += promptState.dodge;
 
       if (below !== promptState.below) {
         promptState.below = below;

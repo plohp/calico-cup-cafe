@@ -64,10 +64,13 @@ the place it is needed. Where this section disagrees with the passes above,
 this section wins.
 
 - **One HUD line, no box.** Light text on the dark page instead of a boxed
-  two-row toolbar. Left: day, clock, wallet, rating. Middle: the one thing to
+  two-row toolbar. Left: day, clock, wallet. Middle: the one thing to
   do now. Right: Recipes, Shop, music, sound, and the day's main action.
-- **Middle of the HUD changes with the phase.** Morning: the next prep task
-  with progress pips (replaces the checklist card that covered the wall).
+- **Middle of the HUD changes with the phase.** Morning: the four prep jobs
+  of the original checklist as labelled steps (Crates, Tidy, Pastries, Open);
+  done ones are ticked and the one to do now is a pill with its instruction.
+  (First built as one line with four unlabelled dots, which the owner found
+  unclear; the checklist card itself stays gone because it covered the wall.)
   Open: order tickets — front guest by name of drink, the rest as icons;
   recipe steps are in the tooltip and in the brew bar, not the HUD.
 - **Craving is back on the chalkboard**, in the scene, instead of a HUD pill.
@@ -76,8 +79,9 @@ this section wins.
 - **One prompt.** The glow stays on the object; the floating "E" is gone
   because the pill at the bottom already says what E does. Prompt labels are
   shortened ("Brew a drink", "Ring up Butter Croissant · +$7").
-- **Held item** shows only for drinks, in the rating's spot. "Paws: Empty" is
-  gone.
+- **Held item** shows only for drinks. "Paws: Empty" is gone.
+- **Rating** is not in the HUD (owner's call, later the same day): it changes
+  nothing during play, so it is shown only on the end-of-day report.
 - **"Close early" is a quiet button**; only "Open café" is a chunky green one.
 - **Pop-ups share one look**: short titles, round ✕, wallet in the header,
   two wide cards per row, one button style, less copy. Shop tabs are a
@@ -97,10 +101,12 @@ section disagrees with the ones above, this section wins.
 
 - **Action tooltip sits on the object.** The pill at the bottom of the café is
   gone. A small dark label with a tail ("E · Brew a drink") appears just above
-  the machine, till, case, crate, mess or sign it acts on. It stays put: if the
-  cat walks under it, it simply overlaps the cat (owner's call — an earlier
-  version jumped over the cat's head and looked off), and its background is 10%
-  see-through. It hangs underneath when there is no room above (phones, things
+  the machine, till, case, crate, mess or sign it acts on. It stays put while
+  the cat is merely nearby. Only when the cat stands right under it (the cat's
+  middle within the label's own width) does it slide clear over the cat's head,
+  and it slides back when the cat steps aside (owner's call: the first version
+  jumped whenever the two touched and looked off; never moving hid the cat).
+  Its background is 10% see-through. It hangs underneath when there is no room above (phones, things
   on the back wall). It is still a button, so it can be tapped. Toasts moved
   down into the space the pill used.
 - **3/4 view.** Furniture has a top you look down on and a front facing you.
