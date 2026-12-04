@@ -458,7 +458,8 @@
     }
 
     /* The only two things that float over the café: what E does, and short messages */
-    /* Action tooltip: sits right above the thing E / Space will act on (placed every frame) */
+    /* Action tooltip: sits right above the thing E / Space will act on (placed every frame).
+       10% see-through, because it is allowed to overlap the cat. */
     #interact-prompt {
       position: absolute;
       left: 0;
@@ -467,7 +468,7 @@
       padding: 0 11px 0 6px;
       border: none;
       border-radius: 10px;
-      background: rgba(38, 26, 21, 0.94);
+      background: rgba(38, 26, 21, 0.9);
       color: var(--cream);
       font-size: 12.5px;
       font-weight: 700;
@@ -491,7 +492,7 @@
       margin-left: -6px;
       border: 6px solid transparent;
       border-bottom-width: 0;
-      border-top-color: rgba(38, 26, 21, 0.94);
+      border-top-color: rgba(38, 26, 21, 0.9);
     }
 
     #interact-prompt.below { transform-origin: var(--tail, 50%) 0; }
@@ -501,7 +502,7 @@
       border-top-width: 0;
       border-bottom-width: 6px;
       border-top-color: transparent;
-      border-bottom-color: rgba(38, 26, 21, 0.94);
+      border-bottom-color: rgba(38, 26, 21, 0.9);
     }
 
     #interact-prompt.pop { animation: tip-in 0.14s ease-out; }
@@ -4486,7 +4487,6 @@
         paintFloor();
         paintBackWall();
         paintStreet();
-        paintLeaves();
         paintStorefront();
         paintStreetFurniture();
       } finally {
@@ -4613,12 +4613,6 @@
       }
       R(0, 76, W, 4, '#55341f');
       R(0, 76, W, 1, '#7a4d33');
-
-      // Broom in the corner
-      R(28, 26, 2, 44, '#c9a36b');
-      R(23, 66, 12, 12, '#e5bd6c');
-      R(23, 66, 12, 2, '#a85245');
-      for (let bx = 25; bx < 34; bx += 3) R(bx, 70, 1, 8, '#c79a48');
 
       // Delivery door
       R(48, 8, 80, 72, '#4a2e1f');
@@ -4896,14 +4890,6 @@
       R(515, 527, 2, 3, '#5f3b28');
     }
 
-    function paintLeaves() {
-      // A few fallen leaves
-      [[142, 548, '#c98a3c'], [206, 556, '#a8b05a'], [214, 541, '#c98a3c'], [130, 560, '#b56c3c'], [232, 552, '#c98a3c']].forEach(([lx, ly, c]) => {
-        R(lx, ly, 4, 2, c);
-        R(lx + 1, ly - 1, 2, 1, c);
-      });
-    }
-
     // ---- The parts of the wall that change: sky, craving, clock ----
     function drawWallLife(t) {
       const sky = getSkyColor();
@@ -4934,22 +4920,25 @@
           R(cx + 11, cy - 5, 7, 3, cloud);
           ctx.globalAlpha = 1;
         }
-        // Houses across the street, tinted by the time of day
-        const wallA = lerpHex('#f1e4ce', sky, 0.28);
-        const wallB = lerpHex('#e6d3b6', sky, 0.28);
-        const roof = lerpHex('#c9846a', sky, 0.26);
-        const leaf = lerpHex('#8fb58c', sky, 0.30);
-        R(x + 3, y + h - 8, 24, 8, wallA);
-        R(x + 1, y + h - 11, 28, 3, roof);
-        R(x + 5, y + h - 13, 20, 2, roof);
-        R(x + 19, y + h - 16, 4, 4, roof);
-        OV(x + 39, y + h - 5, 8, 7, leaf);
-        R(x + 54, y + h - 11, 28, 11, wallB);
-        R(x + 52, y + h - 14, 32, 3, roof);
-        R(x + 57, y + h - 16, 22, 2, roof);
-        R(x + 86, y + h - 4, 14, 4, leaf);
-        const glass = p > 0.76 ? '#ffe2a0' : lerpHex('#9fc3cf', sky, 0.4);
-        [[8, 6], [18, 6], [59, 8], [68, 8], [77, 8]].forEach(([ox, oy]) => R(x + ox, y + h - oy, 3, 3, glass));
+        // Rolling hills beyond the street, tinted by the time of day. They are placed in
+        // room coordinates, so both windows look out on the same landscape.
+        const farHill = lerpHex('#c3dcc9', sky, 0.36);
+        const midHill = lerpHex('#b4dc98', sky, 0.30);
+        const nearHill = lerpHex('#96cf76', sky, 0.28);
+        const grove = lerpHex('#5f9a5c', sky, 0.28);
+        const horizon = y + h;
+        OV(650, horizon + 8, 60, 28, farHill);
+        OV(772, horizon + 10, 70, 28, farHill);
+        OV(862, horizon + 8, 40, 24, farHill);
+        OV(702, horizon + 12, 64, 25, midHill);
+        OV(832, horizon + 12, 50, 23, midHill);
+        [[688, -16], [696, -17], [706, -16], [822, -14], [834, -14]].forEach(([tx, ty]) => {
+          R(tx, horizon + ty + 2, 1, 3, grove);
+          OV(tx + 0.5, horizon + ty, 3, 3.5, grove);
+        });
+        OV(630, horizon + 14, 52, 21, nearHill);
+        OV(792, horizon + 16, 62, 23, nearHill);
+        R(x, horizon - 2, w, 2, nearHill);
         ctx.restore();
 
         // Glazing bars and a glint on the glass
@@ -5663,37 +5652,6 @@
       });
     }
 
-    // ---- Out on the street ----
-    function drawStreetTree() {
-      const x = 176, base = 560;
-      R(x - 15, base - 5, 30, 10, '#77716a');
-      for (let i = 0; i < 6; i++) R(x - 13 + i * 5, base - 4, 1, 8, '#55504a');
-      edge(x - 15, base - 5, 30, 10, '#4b4640', 1);
-      R(x - 3, base - 26, 6, 26, '#6b4a33');
-      R(x - 3, base - 26, 2, 26, '#8a6347');
-      OV(x, base - 38, 27, 20, '#3f6e45', '#2f5236', 2);
-      OV(x - 7, base - 43, 17, 12, '#4c804e');
-      OV(x + 9, base - 33, 13, 9, '#4c804e');
-      OV(x - 3, base - 47, 10, 6, '#6da66c');
-      [[-16, -36], [-2, -30], [12, -42], [4, -50], [-10, -50], [16, -30]].forEach(([ox, oy]) => R(x + ox, base + oy, 3, 2, '#8cc08a'));
-    }
-
-    function drawStreetLamp() {
-      const x = 900, base = 562;
-      const lit = dayProgress() > 0.65;
-      OV(x, base, 8, 3, SHADOW);
-      R(x - 4, base - 6, 8, 6, '#2f2e33');
-      R(x - 2, base - 47, 3, 41, '#3a393f');
-      R(x - 2, base - 47, 1, 41, '#5d5c64');
-      R(x - 8, base - 50, 16, 3, '#2f2e33');
-      R(x - 6, base - 62, 12, 12, lit ? '#ffe2a0' : '#cfdad8');
-      R(x - 5, base - 61, 2, 10, 'rgba(255, 255, 255, 0.55)');
-      edge(x - 6, base - 62, 12, 12, '#2f2e33', 1.5);
-      R(x - 0.5, base - 62, 1, 12, '#2f2e33');
-      R(x - 8, base - 65, 16, 3, '#2f2e33');
-      R(x - 3, base - 68, 6, 3, '#2f2e33');
-    }
-
     // A slatted delivery crate with its contents stamped on a label; (cx, y) is the top middle
     function paintCrate(cx, y, icon) {
       const x = cx - 15;
@@ -6024,8 +5982,14 @@
     }
 
     function lerpHex(a, b, f) {
-      const pa = parseInt(a.slice(1), 16);
-      const pb = parseInt(b.slice(1), 16);
+      // Takes '#rrggbb' or the 'rgb(r, g, b)' this function returns, so blends can be chained
+      const parse = (c) => {
+        if (c[0] === '#') return parseInt(c.slice(1), 16);
+        const m = c.match(/\d+/g);
+        return (+m[0] << 16) | (+m[1] << 8) | +m[2];
+      };
+      const pa = parse(a);
+      const pb = parse(b);
       const ch = (shift) => {
         const va = (pa >> shift) & 255;
         const vb = (pb >> shift) & 255;
@@ -6088,7 +6052,6 @@
           [STATIONS.pastry.x + STATIONS.pastry.w / 2, STATIONS.pastry.y + 10, 120],
           [DOOR_POS.x, 11.4 * TILE, 110],
           [730, 30, 64],
-          [900, 506, 84],
           ...getAvailableTables().map(tb => [tb.x, tb.y, 95]),
         ];
         ctx.save();
@@ -6236,8 +6199,6 @@
         { y: mc.y + mc.h - 6, fn: () => drawMerchCorner(t) },
         { y: ds.y + 31, fn: () => drawDoorSign(t) },
         ...state.crates.map(c => ({ y: c.y + 8, fn: () => drawCrate(c, t) })),
-        { y: 562, fn: drawStreetTree },
-        { y: 564, fn: drawStreetLamp },
       ];
       getAvailableTables().forEach(tb => {
         drawables.push({ y: tb.seatL.y - 1, fn: () => drawChair(tb.seatL, -1) });
@@ -6332,24 +6293,16 @@
       const aTop = (a.r ? a.y - a.r : a.y) * s;
       const aBottom = (a.r ? a.y + a.r : a.y + a.h) * s;
 
+      // It stays put above its object. If the cat walks under it, the label simply
+      // overlaps the cat; it is slightly see-through so the cat still shows.
       const left = Math.max(6, Math.min(frameW - w - 6, cx - w / 2));
       let top = aTop - gap - h;
-
-      // Never cover the cat: if the label would land on it, lift it over the cat's head
-      const p = state.player;
-      const carrying = p.held && p.held.type === 'crate';
-      const catTop = (p.y - (carrying ? 62 : 42)) * s;
-      const catBottom = (p.y + 18) * s;
-      const overCat = (ty) => left < (p.x + 22) * s && left + w > (p.x - 22) * s && ty < catBottom && ty + h + 6 > catTop;
-      if (overCat(top)) top = Math.min(top, catTop - gap - h);
 
       // No room above (small screens, things on the back wall): hang underneath instead
       let below = false;
       if (top < 4) {
         below = true;
-        top = aBottom + gap;
-        if (overCat(top)) top = Math.max(top, catBottom + gap);
-        top = Math.min(top, frameH - h - 6);
+        top = Math.min(aBottom + gap, frameH - h - 6);
       }
 
       if (below !== promptState.below) {

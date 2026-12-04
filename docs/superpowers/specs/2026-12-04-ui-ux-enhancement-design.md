@@ -97,10 +97,12 @@ section disagrees with the ones above, this section wins.
 
 - **Action tooltip sits on the object.** The pill at the bottom of the café is
   gone. A small dark label with a tail ("E · Brew a drink") appears just above
-  the machine, till, case, crate, mess or sign it acts on. It never covers the
-  cat (it lifts over the cat's head) and hangs underneath when there is no room
-  above (phones, things on the back wall). It is still a button, so it can be
-  tapped. Toasts moved down into the space the pill used.
+  the machine, till, case, crate, mess or sign it acts on. It stays put: if the
+  cat walks under it, it simply overlaps the cat (owner's call — an earlier
+  version jumped over the cat's head and looked off), and its background is 10%
+  see-through. It hangs underneath when there is no room above (phones, things
+  on the back wall). It is still a button, so it can be tapped. Toasts moved
+  down into the space the pill used.
 - **3/4 view.** Furniture has a top you look down on and a front facing you.
   Everything standing on the floor is drawn back to front, so the cat is partly
   hidden behind the counter and guests queue in front of it.
@@ -113,11 +115,14 @@ section disagrees with the ones above, this section wins.
   risers, or taped boxes and a card until it is unlocked.
 - **Room.** Oak boards with grain, tiled barista zone, panelled wainscot,
   delivery door, shelf, framed chalkboard, portrait, wall clock that follows
-  the day, windows with drifting clouds and houses that light up at dusk.
+  the day, windows with drifting clouds over rolling green hills that take on
+  the colour of the sky (the houses first drawn there were replaced on the
+  owner's request).
 - **Shopfront and street** (the bottom strip). Glazed front wall seen from
   above, open doors, welcome mat, standing Open/Closed board, stone pavement,
-  planters, bench, chalk sign, tree, street lamp that comes on at dusk, kerb
-  and road.
+  planters, bench, chalk sign, kerb and road. (The street tree, street lamp,
+  fallen leaves and the broom by the delivery door were removed on the owner's
+  request: they read as random.)
 - **Unchanged.** Collision boxes, station and table positions, queue spots and
   every number in the game. The art only reads state (stock, phase, time,
   upgrades). The static backdrop is painted once and reused each frame.
